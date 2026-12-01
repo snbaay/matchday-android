@@ -32,6 +32,7 @@ import com.example.matchday.domain.usecase.UpdateClubNoteUseCase
 import com.example.matchday.presentation.viewmodel.AppViewModel
 import com.example.matchday.presentation.viewmodel.ClubSearchViewModel
 import com.example.matchday.presentation.viewmodel.SavedClubsViewModel
+import com.example.matchday.presentation.viewmodel.StandingsExportViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
@@ -76,4 +77,5 @@ val presentationModule = module {
     viewModelOf(::AppViewModel)
     viewModelOf(::ClubSearchViewModel)
     viewModelOf(::SavedClubsViewModel)
+    viewModelOf(::StandingsExportViewModel)
 }

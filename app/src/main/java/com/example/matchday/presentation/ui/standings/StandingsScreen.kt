@@ -26,10 +26,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -52,10 +48,11 @@ fun StandingsScreen(
     tournamentName: String,
     rows: List<StandingRow>,
     onBack: () -> Unit,
-    onExportCsv: (() -> Unit)? = null
+    showExportConfirmation: Boolean,
+    onExportRequest: () -> Unit,
+    onExportDismiss: () -> Unit,
+    onExportConfirm: () -> Unit
 ) {
-    var showExportConfirmation by rememberSaveable { mutableStateOf(false) }
-
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -85,7 +82,7 @@ fun StandingsScreen(
                 actions = {
                     val exportDescription = stringResource(R.string.standings_export_csv_description)
                     TextButton(
-                        onClick = { showExportConfirmation = true },
+                        onClick = onExportRequest,
                         modifier = Modifier.semantics { contentDescription = exportDescription }
                     ) {
                         Icon(
@@ -157,20 +154,15 @@ fun StandingsScreen(
 
     if (showExportConfirmation) {
         AlertDialog(
-            onDismissRequest = { showExportConfirmation = false },
+            onDismissRequest = onExportDismiss,
             title = { Text(stringResource(R.string.standings_export_csv)) },
             confirmButton = {
-                TextButton(onClick = {
-                    if (showExportConfirmation) {
-                        showExportConfirmation = false
-                        onExportCsv?.invoke()
-                    }
-                }) {
+                TextButton(onClick = onExportConfirm) {
                     Text(stringResource(R.string.standings_export_confirm))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showExportConfirmation = false }) {
+                TextButton(onClick = onExportDismiss) {
                     Text(stringResource(R.string.cancel))
                 }
             }
@@ -367,7 +359,11 @@ private fun StandingsScreenPopulatedPreview() {
         StandingsScreen(
             tournamentName = "SDU FIFA Cup Championship Tournament",
             rows = previewRows,
-            onBack = {}
+            onBack = {},
+            showExportConfirmation = false,
+            onExportRequest = {},
+            onExportDismiss = {},
+            onExportConfirm = {}
         )
     }
 }
@@ -379,7 +375,11 @@ private fun StandingsScreenEmptyPreview() {
         StandingsScreen(
             tournamentName = "SDU FIFA Cup",
             rows = emptyList(),
-            onBack = {}
+            onBack = {},
+            showExportConfirmation = false,
+            onExportRequest = {},
+            onExportDismiss = {},
+            onExportConfirm = {}
         )
     }
 }

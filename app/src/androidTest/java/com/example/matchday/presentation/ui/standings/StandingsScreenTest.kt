@@ -2,6 +2,7 @@ package com.example.matchday.presentation.ui.standings
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -21,9 +22,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.matchday.presentation.ui.theme.MatchdayTheme
+import com.example.matchday.presentation.viewmodel.StandingsExportUiState
+import com.example.matchday.presentation.viewmodel.StandingsExportViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -45,7 +49,11 @@ class StandingsScreenTest {
                     StandingsScreen(
                         tournamentName = tournamentName,
                         rows = emptyList(),
-                        onBack = {}
+                        onBack = {},
+                        showExportConfirmation = false,
+                        onExportRequest = {},
+                        onExportDismiss = {},
+                        onExportConfirm = {}
                     )
                 }
             }
@@ -70,33 +78,30 @@ class StandingsScreenTest {
 
     @Test
     fun exportActionOpensConfirmationAndCancelClosesItWithoutExporting() {
-        var exportCalls = 0
-        openExportConfirmation { exportCalls++ }
+        val viewModel = openExportConfirmation()
 
         composeRule.onNodeWithText("Export CSV").assertIsDisplayed()
         composeRule.onNodeWithText("Export").assertIsDisplayed()
         composeRule.onNodeWithText("Cancel").performClick()
 
         composeRule.onNode(isDialog()).assertDoesNotExist()
-        composeRule.runOnIdle { assertEquals(0, exportCalls) }
+        composeRule.runOnIdle { assertEquals(StandingsExportUiState.Idle, viewModel.uiState.value) }
     }
 
     @Test
     fun systemBackClosesConfirmationAndKeepsStandingsVisible() {
-        var exportCalls = 0
-        openExportConfirmation { exportCalls++ }
+        val viewModel = openExportConfirmation()
 
         pressBack()
 
         composeRule.onNode(isDialog()).assertDoesNotExist()
         composeRule.onNodeWithContentDescription(exportDescription).assertIsDisplayed()
-        composeRule.runOnIdle { assertEquals(0, exportCalls) }
+        composeRule.runOnIdle { assertEquals(StandingsExportUiState.Idle, viewModel.uiState.value) }
     }
 
     @Test
-    fun confirmingCallsExportOnlyOnceEvenWithRepeatedClickEvents() {
-        var exportCalls = 0
-        openExportConfirmation { exportCalls++ }
+    fun repeatedConfirmClickEventsCloseTheDialogAndConfirmTheRequest() {
+        val viewModel = openExportConfirmation()
 
         composeRule.onNodeWithText("Export").performSemanticsAction(SemanticsActions.OnClick) { click ->
             click()
@@ -104,21 +109,29 @@ class StandingsScreenTest {
         }
 
         composeRule.onNode(isDialog()).assertDoesNotExist()
-        composeRule.runOnIdle { assertEquals(1, exportCalls) }
+        composeRule.runOnIdle {
+            assertEquals(StandingsExportUiState.Confirmed, viewModel.uiState.value)
+        }
     }
 
-    private fun openExportConfirmation(onExportCsv: () -> Unit) {
+    private fun openExportConfirmation(): StandingsExportViewModel {
+        val viewModel = StandingsExportViewModel()
         composeRule.setContent {
             MatchdayTheme {
+                val state by viewModel.uiState.collectAsStateWithLifecycle()
                 StandingsScreen(
                     tournamentName = "SDU FIFA Cup",
                     rows = emptyList(),
                     onBack = {},
-                    onExportCsv = onExportCsv
+                    showExportConfirmation = state == StandingsExportUiState.Confirming,
+                    onExportRequest = viewModel::requestExport,
+                    onExportDismiss = viewModel::dismissConfirmation,
+                    onExportConfirm = { viewModel.confirmExport() }
                 )
             }
         }
         composeRule.onNodeWithContentDescription(exportDescription).performClick()
         composeRule.onNode(isDialog()).assertIsDisplayed()
+        return viewModel
     }
 }

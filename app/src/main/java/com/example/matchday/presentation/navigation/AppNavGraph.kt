@@ -34,6 +34,8 @@ import com.example.matchday.presentation.viewmodel.ClubSearchViewModel
 import com.example.matchday.presentation.viewmodel.SavedClubsMessage
 import com.example.matchday.presentation.viewmodel.SavedClubsUiState
 import com.example.matchday.presentation.viewmodel.SavedClubsViewModel
+import com.example.matchday.presentation.viewmodel.StandingsExportUiState
+import com.example.matchday.presentation.viewmodel.StandingsExportViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -171,11 +173,19 @@ fun AppNavGraph(appViewModel: AppViewModel, modifier: Modifier = Modifier) {
         composable<StandingsRoute> { entry ->
             val id = entry.toRoute<StandingsRoute>().tournamentId
             val tournament = data.tournaments.find { it.id == id }
-            if (tournament == null) MissingItemScreen(onBack) else StandingsScreen(
-                tournamentName = tournament.name,
-                rows = appViewModel.standingsFor(id),
-                onBack = onBack
-            )
+            if (tournament == null) MissingItemScreen(onBack) else {
+                val export = koinViewModel<StandingsExportViewModel>(viewModelStoreOwner = entry)
+                val exportState by export.uiState.collectAsStateWithLifecycle()
+                StandingsScreen(
+                    tournamentName = tournament.name,
+                    rows = appViewModel.standingsFor(id),
+                    onBack = onBack,
+                    showExportConfirmation = exportState == StandingsExportUiState.Confirming,
+                    onExportRequest = export::requestExport,
+                    onExportDismiss = export::dismissConfirmation,
+                    onExportConfirm = { export.confirmExport() }
+                )
+            }
         }
     }
 }
