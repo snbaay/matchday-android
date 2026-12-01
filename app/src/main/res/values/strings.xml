@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">Matchday</string>
     <string name="back">Back</string>
+    <string name="delete">Delete</string>
     <string name="cancel">Cancel</string>
     <string name="create">Create</string>
     <string name="add">Add</string>
@@ -10,6 +11,9 @@
     <string name="create_tournament_button">+ Create Tournament</string>
     <string name="no_tournaments">No tournaments yet</string>
     <string name="create_first_tournament">Create your first tournament to get started</string>
+    <string name="rename_tournament">Rename tournament</string>
+    <string name="delete_tournament">Delete tournament</string>
+    <string name="delete_tournament_confirmation">Delete “%1$s” and all of its teams and matches?</string>
     <string name="tournament_name">Tournament name</string>
     <string name="tournament_invalid">Tournament name must contain 1 to 60 characters</string>
     <string name="team_name_invalid">Team name must contain 1 to 40 characters</string>
@@ -21,7 +25,8 @@
     <string name="match_not_found">Match not found</string>
     <string name="operation_failed">Operation failed</string>
     <string name="team_count">Teams: %1$d</string>
-    <string name="match_count">Matches: %1$d</string>
+    <string name="completed_matches">Completed matches: %1$d/%2$d</string>
+    <string name="tournament_progress_percent">%1$d%% complete</string>
     <string name="teams">Teams</string>
     <string name="tournament_teams">Tournament teams</string>
     <string name="club_search_club_name">Club name</string>
@@ -64,6 +69,9 @@
     <string name="match_invalid">Choose two different teams that do not already have a match</string>
     <string name="match_line">%1$s vs %2$s: %3$s:%4$s</string>
     <string name="unplayed_score">–</string>
+    <string name="delete_match">Delete match</string>
+    <string name="delete_match_confirmation">Delete %1$s vs %2$s?</string>
+    <string name="delete_finished_match_confirmation">Delete %1$s vs %2$s? Its result will be removed from the standings.</string>
     <string name="edit_score">Edit score</string>
     <string name="score_invalid">Enter whole scores from 0 to 99</string>
     <string name="save_score">Save score</string>
@@ -109,4 +117,5 @@
     <string name="standings_goal_difference_positive">+%1$d</string>
     <string name="standings_empty">No teams in standings yet</string>
     <string name="standings_empty_instruction">Add teams and enter match scores to see the tournament table.</string>
+    <string name="standings_leader">Leader</string>
 </resources>

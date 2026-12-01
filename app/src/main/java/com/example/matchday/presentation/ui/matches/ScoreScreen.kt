@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import com.example.matchday.R
 import com.example.matchday.presentation.extension.errorText
 import com.example.matchday.domain.model.Match
+import com.example.matchday.presentation.ui.components.DeleteConfirmationDialog
 import com.example.matchday.presentation.ui.theme.MatchdayTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -46,6 +47,7 @@ fun ScoreScreen(
     homeTeamName: String,
     awayTeamName: String,
     onSaveScore: (Int, Int) -> Result<Unit>,
+    onDeleteMatch: () -> Result<Unit>,
     onBack: () -> Unit
 ) {
     var homeScoreInput by rememberSaveable(match.id, match.homeScore) {
@@ -60,6 +62,8 @@ fun ScoreScreen(
     var hasAttemptedSave by rememberSaveable(match.id) {
         mutableStateOf(false)
     }
+
+    var showDeleteDialog by rememberSaveable(match.id) { mutableStateOf(false) }
 
     val hasExistingScore = match.homeScore != null && match.awayScore != null
     val isHomeInvalid = hasAttemptedSave && !isValidScoreText(homeScoreInput)
@@ -191,7 +195,31 @@ fun ScoreScreen(
             ) {
                 Text(stringResource(R.string.save_score))
             }
+            TextButton(
+                onClick = { showDeleteDialog = true },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = stringResource(R.string.delete_match),
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
         }
+    }
+
+    if (showDeleteDialog) {
+        val message = if (hasExistingScore) {
+            R.string.delete_finished_match_confirmation
+        } else {
+            R.string.delete_match_confirmation
+        }
+        DeleteConfirmationDialog(
+            title = stringResource(R.string.delete_match),
+            message = stringResource(message, homeTeamName, awayTeamName),
+            onDelete = onDeleteMatch,
+            onDismiss = { showDeleteDialog = false },
+            onDeleted = onBack
+        )
     }
 }
 
@@ -281,6 +309,7 @@ private fun ScoreScreenPlannedPreview() {
             homeTeamName = "Arsenal",
             awayTeamName = "Liverpool",
             onSaveScore = { _, _ -> Result.success(Unit) },
+            onDeleteMatch = { Result.success(Unit) },
             onBack = {}
         )
     }
@@ -302,6 +331,7 @@ private fun ScoreScreenFinishedPreview() {
             homeTeamName = "Real Madrid",
             awayTeamName = "Barcelona",
             onSaveScore = { _, _ -> Result.success(Unit) },
+            onDeleteMatch = { Result.success(Unit) },
             onBack = {}
         )
     }
