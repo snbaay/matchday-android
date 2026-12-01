@@ -33,6 +33,7 @@ fun TournamentDashboardScreen(
     tournament: Tournament,
     teamCount: Int,
     matchCount: Int,
+    completedMatchCount: Int,
     onTeams: () -> Unit,
     onMatches: () -> Unit,
     onStandings: () -> Unit,
@@ -68,7 +69,7 @@ fun TournamentDashboardScreen(
                 style = MaterialTheme.typography.bodyLarge
             )
             Text(
-                text = stringResource(R.string.match_count, matchCount),
+                text = stringResource(R.string.completed_matches, completedMatchCount, matchCount),
                 style = MaterialTheme.typography.bodyLarge
             )
             Button(onClick = onTeams, modifier = Modifier.fillMaxWidth()) {
