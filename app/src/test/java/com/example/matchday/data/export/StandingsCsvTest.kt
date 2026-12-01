@@ -8,7 +8,7 @@ import org.junit.Test
 class StandingsCsvTest {
     @Test
     fun writesOnlyTheHeaderWhenStandingsAreEmpty() {
-        assertEquals("Position,Team\r\n", csvFor(emptyList()))
+        assertEquals("Position,Team,Played,Won,Drawn,Lost\r\n", csvFor(emptyList()))
     }
 
     @Test
@@ -18,7 +18,10 @@ class StandingsCsvTest {
             StandingRow("a", "Arsenal", 2, 0, 1, 1, 1, 3, 1)
         )
 
-        assertEquals("Position,Team\r\n1,Barcelona\r\n2,Arsenal\r\n", csvFor(rows))
+        assertEquals(
+            "Position,Team,Played,Won,Drawn,Lost\r\n1,Barcelona,2,2,0,0\r\n2,Arsenal,2,0,1,1\r\n",
+            csvFor(rows)
+        )
     }
 
     private fun csvFor(rows: List<StandingRow>): String =
