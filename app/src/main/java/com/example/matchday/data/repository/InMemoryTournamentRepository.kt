@@ -27,6 +27,7 @@ class InMemoryTournamentRepository(
         mutableState.value = dataSource.read().toDomain()
     }
 
+    @Synchronized
     override fun createTournament(name: String): Result<String> {
         val trimmedName = name.trim()
         if (trimmedName.isBlank() || trimmedName.length > 60) {
@@ -40,6 +41,23 @@ class InMemoryTournamentRepository(
         return Result.success(tournament.id)
     }
 
+    @Synchronized
+    override fun deleteTournament(tournamentId: String): Result<Unit> {
+        if (mutableState.value.tournaments.none { it.id == tournamentId }) {
+            return Result.failure(TournamentFailure(TournamentError.TOURNAMENT_NOT_FOUND))
+        }
+
+        updateState { data ->
+            data.copy(
+                tournaments = data.tournaments.filterNot { it.id == tournamentId },
+                teams = data.teams.filterNot { it.tournamentId == tournamentId },
+                matches = data.matches.filterNot { it.tournamentId == tournamentId }
+            )
+        }
+        return Result.success(Unit)
+    }
+
+    @Synchronized
     override fun addTeam(tournamentId: String, name: String): Result<String> {
         val trimmedName = name.trim()
         if (trimmedName.isBlank() || trimmedName.length > 40) {
@@ -63,6 +81,7 @@ class InMemoryTournamentRepository(
         return Result.success(team.id)
     }
 
+    @Synchronized
     override fun createMatch(
         tournamentId: String,
         homeTeamId: String,
@@ -98,6 +117,7 @@ class InMemoryTournamentRepository(
         return Result.success(match.id)
     }
 
+    @Synchronized
     override fun saveScore(matchId: String, homeScore: Int, awayScore: Int): Result<Unit> {
         if (homeScore !in 0..99 || awayScore !in 0..99) {
             return Result.failure(TournamentFailure(TournamentError.INVALID_SCORE))

@@ -14,11 +14,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.example.matchday.R
 import com.example.matchday.domain.model.Tournament
+import com.example.matchday.presentation.extension.errorText
 
 @Composable
 fun TournamentDashboardScreen(
@@ -28,8 +33,11 @@ fun TournamentDashboardScreen(
     onTeams: () -> Unit,
     onMatches: () -> Unit,
     onStandings: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onDeleteTournament: () -> Result<Unit>
 ) {
+    var deleteError by rememberSaveable(tournament.id) { mutableStateOf<Int?>(null) }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
@@ -66,6 +74,25 @@ fun TournamentDashboardScreen(
             }
             Button(onClick = onStandings, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.standings))
+            }
+            TextButton(
+                onClick = {
+                    val result = onDeleteTournament()
+                    if (result.isSuccess) {
+                        onBack()
+                    } else {
+                        deleteError = result.exceptionOrNull().errorText()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = stringResource(R.string.delete_tournament),
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+            deleteError?.let {
+                Text(stringResource(it), color = MaterialTheme.colorScheme.error)
             }
         }
     }

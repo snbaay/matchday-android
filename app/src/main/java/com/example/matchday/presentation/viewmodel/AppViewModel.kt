@@ -6,6 +6,7 @@ import com.example.matchday.domain.model.StandingRow
 import com.example.matchday.domain.usecase.AddTeamUseCase
 import com.example.matchday.domain.usecase.CreateMatchUseCase
 import com.example.matchday.domain.usecase.CreateTournamentUseCase
+import com.example.matchday.domain.usecase.DeleteTournamentUseCase
 import com.example.matchday.domain.usecase.GetStandingsUseCase
 import com.example.matchday.domain.usecase.ObserveTournamentsUseCase
 import com.example.matchday.domain.usecase.SaveScoreUseCase
@@ -19,7 +20,8 @@ class AppViewModel(
     private val addTeamUseCase: AddTeamUseCase,
     private val createMatchUseCase: CreateMatchUseCase,
     private val saveScoreUseCase: SaveScoreUseCase,
-    private val getStandingsUseCase: GetStandingsUseCase
+    private val getStandingsUseCase: GetStandingsUseCase,
+    private val deleteTournamentUseCase: DeleteTournamentUseCase
 ) : ViewModel() {
     val state: StateFlow<AppData> = observeTournaments()
     private val mutableUiState = MutableStateFlow(AppUiState(state.value))
@@ -31,6 +33,9 @@ class AppViewModel(
     }
 
     fun createTournament(name: String): Result<String> = refreshAfter(createTournamentUseCase(name))
+
+    fun deleteTournament(tournamentId: String): Result<Unit> =
+        refreshAfter(deleteTournamentUseCase(tournamentId))
 
     fun addTeam(tournamentId: String, name: String): Result<String> =
         refreshAfter(addTeamUseCase(tournamentId, name))

@@ -10,6 +10,7 @@
     <string name="create_tournament_button">+ Create Tournament</string>
     <string name="no_tournaments">No tournaments yet</string>
     <string name="create_first_tournament">Create your first tournament to get started</string>
+    <string name="delete_tournament">Delete tournament</string>
     <string name="tournament_name">Tournament name</string>
     <string name="tournament_invalid">Tournament name must contain 1 to 60 characters</string>
     <string name="team_name_invalid">Team name must contain 1 to 40 characters</string>

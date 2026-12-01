@@ -20,6 +20,7 @@ import com.example.matchday.domain.usecase.CreateMatchUseCase
 import com.example.matchday.domain.usecase.CreateTournamentUseCase
 import com.example.matchday.domain.usecase.CalculateStandingsUseCase
 import com.example.matchday.domain.usecase.DeleteSavedClubUseCase
+import com.example.matchday.domain.usecase.DeleteTournamentUseCase
 import com.example.matchday.domain.usecase.GetStandingsUseCase
 import com.example.matchday.domain.usecase.ObserveClubSortOrderUseCase
 import com.example.matchday.domain.usecase.ObserveSavedClubsUseCase
@@ -58,6 +59,7 @@ val dataModule = module {
 val domainModule = module {
     singleOf(::ObserveTournamentsUseCase)
     singleOf(::CreateTournamentUseCase)
+    singleOf(::DeleteTournamentUseCase)
     singleOf(::AddTeamUseCase)
     singleOf(::CreateMatchUseCase)
     singleOf(::SaveScoreUseCase)

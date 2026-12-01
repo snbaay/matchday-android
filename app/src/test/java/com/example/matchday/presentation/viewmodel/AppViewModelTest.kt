@@ -5,6 +5,7 @@ import com.example.matchday.data.local.InMemoryTournamentDataSource
 import com.example.matchday.domain.usecase.AddTeamUseCase
 import com.example.matchday.domain.usecase.CreateMatchUseCase
 import com.example.matchday.domain.usecase.CreateTournamentUseCase
+import com.example.matchday.domain.usecase.DeleteTournamentUseCase
 import com.example.matchday.domain.usecase.GetStandingsUseCase
 import com.example.matchday.domain.usecase.CalculateStandingsUseCase
 import com.example.matchday.domain.usecase.ObserveTournamentsUseCase
@@ -19,7 +20,8 @@ class AppViewModelTest {
         val viewModel = AppViewModel(
             ObserveTournamentsUseCase(repository), CreateTournamentUseCase(repository),
             AddTeamUseCase(repository), CreateMatchUseCase(repository),
-            SaveScoreUseCase(repository), GetStandingsUseCase(repository, CalculateStandingsUseCase())
+            SaveScoreUseCase(repository), GetStandingsUseCase(repository, CalculateStandingsUseCase()),
+            DeleteTournamentUseCase(repository)
         )
         val tournament = viewModel.createTournament(" Cup ").getOrThrow()
         val home = viewModel.addTeam(tournament, "Arsenal").getOrThrow()
