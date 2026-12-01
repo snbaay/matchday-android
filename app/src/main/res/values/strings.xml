@@ -117,4 +117,5 @@
     <string name="standings_goal_difference_positive">+%1$d</string>
     <string name="standings_empty">No teams in standings yet</string>
     <string name="standings_empty_instruction">Add teams and enter match scores to see the tournament table.</string>
+    <string name="standings_leader">Leader</string>
 </resources>
