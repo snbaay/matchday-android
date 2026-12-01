@@ -8,12 +8,14 @@ import com.example.matchday.data.local.SavedClubsDatabase
 import com.example.matchday.data.remote.ClubSearchApi
 import com.example.matchday.data.remote.createClubSearchApi
 import com.example.matchday.data.repository.DataStoreClubSortPreferences
+import com.example.matchday.data.repository.DocumentStandingsExportRepository
 import com.example.matchday.data.repository.InMemoryTournamentRepository
 import com.example.matchday.data.repository.LocalSavedClubsRepository
 import com.example.matchday.data.repository.RemoteClubSearchRepository
 import com.example.matchday.domain.repository.ClubSearchRepository
 import com.example.matchday.domain.repository.ClubSortPreferences
 import com.example.matchday.domain.repository.SavedClubsRepository
+import com.example.matchday.domain.repository.StandingsExportRepository
 import com.example.matchday.domain.repository.TournamentRepository
 import com.example.matchday.domain.usecase.AddTeamUseCase
 import com.example.matchday.domain.usecase.CreateMatchUseCase
@@ -22,6 +24,7 @@ import com.example.matchday.domain.usecase.CalculateStandingsUseCase
 import com.example.matchday.domain.usecase.DeleteMatchUseCase
 import com.example.matchday.domain.usecase.DeleteSavedClubUseCase
 import com.example.matchday.domain.usecase.DeleteTournamentUseCase
+import com.example.matchday.domain.usecase.ExportStandingsCsvUseCase
 import com.example.matchday.domain.usecase.GetStandingsUseCase
 import com.example.matchday.domain.usecase.ObserveClubSortOrderUseCase
 import com.example.matchday.domain.usecase.ObserveSavedClubsUseCase
@@ -56,6 +59,7 @@ val dataModule = module {
     single<SavedClubDao> { get<SavedClubsDatabase>().savedClubDao() }
     singleOf(::LocalSavedClubsRepository) bind SavedClubsRepository::class
     single<ClubSortPreferences> { DataStoreClubSortPreferences(androidContext().clubPreferencesDataStore) }
+    single<StandingsExportRepository> { DocumentStandingsExportRepository(androidContext().contentResolver) }
 }
 
 val domainModule = module {
@@ -69,6 +73,7 @@ val domainModule = module {
     singleOf(::DeleteMatchUseCase)
     singleOf(::CalculateStandingsUseCase)
     singleOf(::GetStandingsUseCase)
+    singleOf(::ExportStandingsCsvUseCase)
     singleOf(::SearchClubsUseCase)
     singleOf(::ObserveSavedClubsUseCase)
     singleOf(::SaveClubUseCase)
