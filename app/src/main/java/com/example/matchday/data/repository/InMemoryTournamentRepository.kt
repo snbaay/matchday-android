@@ -27,18 +27,35 @@ class InMemoryTournamentRepository(
         mutableState.value = dataSource.read().toDomain()
     }
 
+    private fun validTournamentName(name: String): String? =
+        name.trim().takeIf { it.isNotEmpty() && it.length <= 60 }
+
     @Synchronized
     override fun createTournament(name: String): Result<String> {
-        val trimmedName = name.trim()
-        if (trimmedName.isBlank() || trimmedName.length > 60) {
-            return Result.failure(TournamentFailure(TournamentError.INVALID_TOURNAMENT_NAME))
-        }
+        val trimmedName = validTournamentName(name)
+            ?: return Result.failure(TournamentFailure(TournamentError.INVALID_TOURNAMENT_NAME))
 
         val tournament = Tournament(UUID.randomUUID().toString(), trimmedName)
         updateState { current ->
             current.copy(tournaments = current.tournaments + tournament)
         }
         return Result.success(tournament.id)
+    }
+
+    @Synchronized
+    override fun renameTournament(tournamentId: String, name: String): Result<Unit> {
+        val trimmedName = validTournamentName(name)
+            ?: return Result.failure(TournamentFailure(TournamentError.INVALID_TOURNAMENT_NAME))
+        if (mutableState.value.tournaments.none { it.id == tournamentId }) {
+            return Result.failure(TournamentFailure(TournamentError.TOURNAMENT_NOT_FOUND))
+        }
+
+        updateState { data ->
+            data.copy(tournaments = data.tournaments.map { tournament ->
+                if (tournament.id == tournamentId) tournament.copy(name = trimmedName) else tournament
+            })
+        }
+        return Result.success(Unit)
     }
 
     @Synchronized

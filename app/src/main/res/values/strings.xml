@@ -11,6 +11,7 @@
     <string name="create_tournament_button">+ Create Tournament</string>
     <string name="no_tournaments">No tournaments yet</string>
     <string name="create_first_tournament">Create your first tournament to get started</string>
+    <string name="rename_tournament">Rename tournament</string>
     <string name="delete_tournament">Delete tournament</string>
     <string name="delete_tournament_confirmation">Delete “%1$s” and all of its teams and matches?</string>
     <string name="tournament_name">Tournament name</string>

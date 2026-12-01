@@ -9,6 +9,7 @@ import com.example.matchday.domain.usecase.CreateTournamentUseCase
 import com.example.matchday.domain.usecase.DeleteTournamentUseCase
 import com.example.matchday.domain.usecase.GetStandingsUseCase
 import com.example.matchday.domain.usecase.ObserveTournamentsUseCase
+import com.example.matchday.domain.usecase.RenameTournamentUseCase
 import com.example.matchday.domain.usecase.SaveScoreUseCase
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +22,8 @@ class AppViewModel(
     private val createMatchUseCase: CreateMatchUseCase,
     private val saveScoreUseCase: SaveScoreUseCase,
     private val getStandingsUseCase: GetStandingsUseCase,
-    private val deleteTournamentUseCase: DeleteTournamentUseCase
+    private val deleteTournamentUseCase: DeleteTournamentUseCase,
+    private val renameTournamentUseCase: RenameTournamentUseCase
 ) : ViewModel() {
     val state: StateFlow<AppData> = observeTournaments()
     private val mutableUiState = MutableStateFlow(AppUiState(state.value))
@@ -33,6 +35,9 @@ class AppViewModel(
     }
 
     fun createTournament(name: String): Result<String> = refreshAfter(createTournamentUseCase(name))
+
+    fun renameTournament(tournamentId: String, name: String): Result<Unit> =
+        refreshAfter(renameTournamentUseCase(tournamentId, name))
 
     fun deleteTournament(tournamentId: String): Result<Unit> =
         refreshAfter(deleteTournamentUseCase(tournamentId))

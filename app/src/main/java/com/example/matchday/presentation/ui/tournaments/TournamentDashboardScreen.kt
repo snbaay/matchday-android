@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,8 +36,10 @@ fun TournamentDashboardScreen(
     onMatches: () -> Unit,
     onStandings: () -> Unit,
     onBack: () -> Unit,
-    onDeleteTournament: () -> Result<Unit>
+    onDeleteTournament: () -> Result<Unit>,
+    onRenameTournament: (String) -> Result<Unit>
 ) {
+    var showRenameDialog by rememberSaveable(tournament.id) { mutableStateOf(false) }
     var showDeleteDialog by rememberSaveable(tournament.id) { mutableStateOf(false) }
     var deleteError by rememberSaveable(tournament.id) { mutableStateOf<Int?>(null) }
 
@@ -78,6 +81,12 @@ fun TournamentDashboardScreen(
                 Text(stringResource(R.string.standings))
             }
             TextButton(
+                onClick = { showRenameDialog = true },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.rename_tournament))
+            }
+            TextButton(
                 onClick = {
                     deleteError = null
                     showDeleteDialog = true
@@ -92,6 +101,13 @@ fun TournamentDashboardScreen(
         }
     }
 
+    if (showRenameDialog) {
+        RenameTournamentDialog(
+            tournament = tournament,
+            onDismiss = { showRenameDialog = false },
+            onRenameTournament = onRenameTournament
+        )
+    }
     if (showDeleteDialog) {
         val dismiss = {
             showDeleteDialog = false
@@ -126,4 +142,50 @@ fun TournamentDashboardScreen(
             }
         )
     }
+}
+
+@Composable
+private fun RenameTournamentDialog(
+    tournament: Tournament,
+    onDismiss: () -> Unit,
+    onRenameTournament: (String) -> Result<Unit>
+) {
+    var name by rememberSaveable(tournament.id) { mutableStateOf(tournament.name) }
+    var renameError by rememberSaveable(tournament.id) { mutableStateOf<Int?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.rename_tournament)) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = {
+                    name = it
+                    renameError = null
+                },
+                label = { Text(stringResource(R.string.tournament_name)) },
+                isError = renameError != null,
+                supportingText = { renameError?.let { Text(stringResource(it)) } },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val result = onRenameTournament(name)
+                    if (result.isSuccess) {
+                        onDismiss()
+                    } else {
+                        renameError = result.exceptionOrNull().errorText()
+                    }
+                }
+            ) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        }
+    )
 }

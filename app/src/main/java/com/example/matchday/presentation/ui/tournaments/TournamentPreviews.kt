@@ -91,6 +91,7 @@ private fun TournamentDashboardPreview() {
             onMatches = {},
             onStandings = {},
             onDeleteTournament = { Result.success(Unit) },
+            onRenameTournament = { Result.success(Unit) },
             onBack = {}
         )
     }

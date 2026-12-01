@@ -7,6 +7,7 @@ interface TournamentRepository {
     val state: StateFlow<AppData>
 
     fun createTournament(name: String): Result<String>
+    fun renameTournament(tournamentId: String, name: String): Result<Unit>
     fun deleteTournament(tournamentId: String): Result<Unit>
     fun addTeam(tournamentId: String, name: String): Result<String>
     fun createMatch(tournamentId: String, homeTeamId: String, awayTeamId: String): Result<String>

@@ -102,6 +102,7 @@ fun AppNavGraph(appViewModel: AppViewModel, modifier: Modifier = Modifier) {
                     onTeams = { onEvent(NavigationEvent.OpenTeams(id)) },
                     onMatches = { onEvent(NavigationEvent.OpenMatches(id)) },
                     onStandings = { onEvent(NavigationEvent.OpenStandings(id)) },
+                    onRenameTournament = { name -> appViewModel.renameTournament(id, name) },
                     onDeleteTournament = { appViewModel.deleteTournament(id) },
                     onBack = onBack
                 )

@@ -9,6 +9,7 @@ import com.example.matchday.domain.usecase.DeleteTournamentUseCase
 import com.example.matchday.domain.usecase.GetStandingsUseCase
 import com.example.matchday.domain.usecase.CalculateStandingsUseCase
 import com.example.matchday.domain.usecase.ObserveTournamentsUseCase
+import com.example.matchday.domain.usecase.RenameTournamentUseCase
 import com.example.matchday.domain.usecase.SaveScoreUseCase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -21,7 +22,7 @@ class AppViewModelTest {
             ObserveTournamentsUseCase(repository), CreateTournamentUseCase(repository),
             AddTeamUseCase(repository), CreateMatchUseCase(repository),
             SaveScoreUseCase(repository), GetStandingsUseCase(repository, CalculateStandingsUseCase()),
-            DeleteTournamentUseCase(repository)
+            DeleteTournamentUseCase(repository), RenameTournamentUseCase(repository)
         )
         val tournament = viewModel.createTournament(" Cup ").getOrThrow()
         val home = viewModel.addTeam(tournament, "Arsenal").getOrThrow()
@@ -34,5 +35,14 @@ class AppViewModelTest {
         assertEquals(listOf(1, 1), viewModel.standingsFor(tournament).map { it.points })
         assertEquals(1, viewModel.state.value.matches.size)
         assertTrue(viewModel.addTeam(tournament, " arsenal ").isFailure)
+
+        assertTrue(viewModel.renameTournament(tournament, " ").isFailure)
+        assertTrue(viewModel.renameTournament(tournament, "A".repeat(61)).isFailure)
+        assertEquals("Cup", viewModel.uiState.value.data.tournaments.single().name)
+        val longestName = "A".repeat(60)
+        viewModel.renameTournament(tournament, "  $longestName  ").getOrThrow()
+        assertEquals(longestName, viewModel.uiState.value.data.tournaments.single().name)
+        assertEquals(tournament, viewModel.uiState.value.data.tournaments.single().id)
+        assertEquals(match, viewModel.uiState.value.data.matches.single().id)
     }
 }
