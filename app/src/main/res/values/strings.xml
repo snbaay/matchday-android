@@ -100,6 +100,7 @@
     <string name="score_placeholder">0</string>
     <string name="standings_export_csv">Export CSV</string>
     <string name="standings_export_csv_description">Export CSV file for tournament standings</string>
+    <string name="standings_export_confirm">Export</string>
     <string name="standings_position_header">#</string>
     <string name="standings_team_header">Team</string>
     <string name="standings_played_header">P</string>

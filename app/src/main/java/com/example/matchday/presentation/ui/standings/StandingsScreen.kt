@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -25,6 +26,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -49,6 +54,8 @@ fun StandingsScreen(
     onBack: () -> Unit,
     onExportCsv: (() -> Unit)? = null
 ) {
+    var showExportConfirmation by rememberSaveable { mutableStateOf(false) }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -78,9 +85,8 @@ fun StandingsScreen(
                 actions = {
                     val exportDescription = stringResource(R.string.standings_export_csv_description)
                     TextButton(
-                        onClick = { onExportCsv?.invoke() },
-                        modifier = Modifier.semantics { contentDescription = exportDescription },
-                        enabled = onExportCsv != null
+                        onClick = { showExportConfirmation = true },
+                        modifier = Modifier.semantics { contentDescription = exportDescription }
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_download),
@@ -147,6 +153,28 @@ fun StandingsScreen(
                 }
             }
         }
+    }
+
+    if (showExportConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showExportConfirmation = false },
+            title = { Text(stringResource(R.string.standings_export_csv)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (showExportConfirmation) {
+                        showExportConfirmation = false
+                        onExportCsv?.invoke()
+                    }
+                }) {
+                    Text(stringResource(R.string.standings_export_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExportConfirmation = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
     }
 }
 
@@ -339,8 +367,7 @@ private fun StandingsScreenPopulatedPreview() {
         StandingsScreen(
             tournamentName = "SDU FIFA Cup Championship Tournament",
             rows = previewRows,
-            onBack = {},
-            onExportCsv = {}
+            onBack = {}
         )
     }
 }

@@ -4,19 +4,24 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
+import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.matchday.presentation.ui.theme.MatchdayTheme
 import org.junit.Assert.assertEquals
@@ -29,21 +34,18 @@ import org.junit.runner.RunWith
 class StandingsScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+    private val exportDescription = "Export CSV file for tournament standings"
 
     @Test
     fun exportActionFitsBesideTitleAndBackOnSmallScreen() {
         val tournamentName = "International Student Football Championship"
-        val exportDescription = "Export CSV file for tournament standings"
-        var exportCalls = 0
-
         composeRule.setContent {
             MatchdayTheme {
                 Box(Modifier.width(320.dp).testTag("narrow-standings")) {
                     StandingsScreen(
                         tournamentName = tournamentName,
                         rows = emptyList(),
-                        onBack = {},
-                        onExportCsv = { exportCalls++ }
+                        onBack = {}
                     )
                 }
             }
@@ -53,6 +55,7 @@ class StandingsScreenTest {
         val title = composeRule.onNodeWithText(tournamentName).assertIsDisplayed()
         val export = composeRule.onNodeWithContentDescription(exportDescription)
             .assertIsDisplayed()
+            .assertHasClickAction()
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Text))
         composeRule.onAllNodesWithContentDescription(exportDescription).assertCountEquals(1)
 
@@ -63,8 +66,59 @@ class StandingsScreenTest {
         assertTrue(backBounds.right <= titleBounds.left)
         assertTrue(titleBounds.right <= exportBounds.left)
         assertTrue(exportBounds.right <= screenBounds.right)
+    }
 
-        export.performClick()
+    @Test
+    fun exportActionOpensConfirmationAndCancelClosesItWithoutExporting() {
+        var exportCalls = 0
+        openExportConfirmation { exportCalls++ }
+
+        composeRule.onNodeWithText("Export CSV").assertIsDisplayed()
+        composeRule.onNodeWithText("Export").assertIsDisplayed()
+        composeRule.onNodeWithText("Cancel").performClick()
+
+        composeRule.onNode(isDialog()).assertDoesNotExist()
+        composeRule.runOnIdle { assertEquals(0, exportCalls) }
+    }
+
+    @Test
+    fun systemBackClosesConfirmationAndKeepsStandingsVisible() {
+        var exportCalls = 0
+        openExportConfirmation { exportCalls++ }
+
+        pressBack()
+
+        composeRule.onNode(isDialog()).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(exportDescription).assertIsDisplayed()
+        composeRule.runOnIdle { assertEquals(0, exportCalls) }
+    }
+
+    @Test
+    fun confirmingCallsExportOnlyOnceEvenWithRepeatedClickEvents() {
+        var exportCalls = 0
+        openExportConfirmation { exportCalls++ }
+
+        composeRule.onNodeWithText("Export").performSemanticsAction(SemanticsActions.OnClick) { click ->
+            click()
+            click()
+        }
+
+        composeRule.onNode(isDialog()).assertDoesNotExist()
         composeRule.runOnIdle { assertEquals(1, exportCalls) }
+    }
+
+    private fun openExportConfirmation(onExportCsv: () -> Unit) {
+        composeRule.setContent {
+            MatchdayTheme {
+                StandingsScreen(
+                    tournamentName = "SDU FIFA Cup",
+                    rows = emptyList(),
+                    onBack = {},
+                    onExportCsv = onExportCsv
+                )
+            }
+        }
+        composeRule.onNodeWithContentDescription(exportDescription).performClick()
+        composeRule.onNode(isDialog()).assertIsDisplayed()
     }
 }
