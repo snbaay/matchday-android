@@ -5,15 +5,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -24,12 +27,16 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
 import com.example.matchday.R
 import com.example.matchday.domain.model.StandingRow
 import com.example.matchday.presentation.ui.theme.MatchdayTheme
@@ -69,11 +76,23 @@ fun StandingsScreen(
                     }
                 },
                 actions = {
+                    val exportDescription = stringResource(R.string.standings_export_csv_description)
                     TextButton(
                         onClick = { onExportCsv?.invoke() },
+                        modifier = Modifier.semantics { contentDescription = exportDescription },
                         enabled = onExportCsv != null
                     ) {
-                        Text(stringResource(R.string.standings_export_csv))
+                        Icon(
+                            painter = painterResource(R.drawable.ic_download),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.standings_export_csv),
+                            modifier = Modifier.clearAndSetSemantics {},
+                            maxLines = 1
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -277,7 +296,7 @@ private fun StandingsEmptyState(
     }
 }
 
-@Preview(showBackground = true, widthDp = 360)
+@Preview(showBackground = true, widthDp = 320)
 @Composable
 private fun StandingsScreenPopulatedPreview() {
     val previewRows = listOf(
