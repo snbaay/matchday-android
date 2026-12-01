@@ -39,7 +39,8 @@ import com.example.matchday.presentation.ui.theme.MatchdayTheme
 fun StandingsScreen(
     tournamentName: String,
     rows: List<StandingRow>,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onExportCsv: (() -> Unit)? = null
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -65,6 +66,14 @@ fun StandingsScreen(
                 navigationIcon = {
                     TextButton(onClick = onBack) {
                         Text(stringResource(R.string.back))
+                    }
+                },
+                actions = {
+                    TextButton(
+                        onClick = { onExportCsv?.invoke() },
+                        enabled = onExportCsv != null
+                    ) {
+                        Text(stringResource(R.string.standings_export_csv))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -268,7 +277,7 @@ private fun StandingsEmptyState(
     }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, widthDp = 360)
 @Composable
 private fun StandingsScreenPopulatedPreview() {
     val previewRows = listOf(
@@ -309,9 +318,10 @@ private fun StandingsScreenPopulatedPreview() {
 
     MatchdayTheme {
         StandingsScreen(
-            tournamentName = "SDU FIFA Cup",
+            tournamentName = "SDU FIFA Cup Championship Tournament",
             rows = previewRows,
-            onBack = {}
+            onBack = {},
+            onExportCsv = {}
         )
     }
 }
