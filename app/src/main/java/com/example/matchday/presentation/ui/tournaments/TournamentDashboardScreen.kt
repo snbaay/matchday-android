@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import com.example.matchday.R
 import com.example.matchday.domain.model.Tournament
 import com.example.matchday.presentation.extension.errorText
+import com.example.matchday.presentation.ui.components.DeleteConfirmationDialog
 
 @Composable
 fun TournamentDashboardScreen(
@@ -41,7 +42,6 @@ fun TournamentDashboardScreen(
 ) {
     var showRenameDialog by rememberSaveable(tournament.id) { mutableStateOf(false) }
     var showDeleteDialog by rememberSaveable(tournament.id) { mutableStateOf(false) }
-    var deleteError by rememberSaveable(tournament.id) { mutableStateOf<Int?>(null) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -87,10 +87,7 @@ fun TournamentDashboardScreen(
                 Text(stringResource(R.string.rename_tournament))
             }
             TextButton(
-                onClick = {
-                    deleteError = null
-                    showDeleteDialog = true
-                },
+                onClick = { showDeleteDialog = true },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
@@ -109,37 +106,12 @@ fun TournamentDashboardScreen(
         )
     }
     if (showDeleteDialog) {
-        val dismiss = {
-            showDeleteDialog = false
-            deleteError = null
-        }
-        AlertDialog(
-            onDismissRequest = dismiss,
-            title = { Text(stringResource(R.string.delete_tournament)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.delete_tournament_confirmation, tournament.name))
-                    deleteError?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val result = onDeleteTournament()
-                        if (result.isSuccess) {
-                            dismiss()
-                            onBack()
-                        } else {
-                            deleteError = result.exceptionOrNull().errorText()
-                        }
-                    }
-                ) {
-                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) }
-            }
+        DeleteConfirmationDialog(
+            title = stringResource(R.string.delete_tournament),
+            message = stringResource(R.string.delete_tournament_confirmation, tournament.name),
+            onDelete = onDeleteTournament,
+            onDismiss = { showDeleteDialog = false },
+            onDeleted = onBack
         )
     }
 }

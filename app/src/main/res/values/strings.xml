@@ -69,6 +69,8 @@
     <string name="match_line">%1$s vs %2$s: %3$s:%4$s</string>
     <string name="unplayed_score">–</string>
     <string name="delete_match">Delete match</string>
+    <string name="delete_match_confirmation">Delete %1$s vs %2$s?</string>
+    <string name="delete_finished_match_confirmation">Delete %1$s vs %2$s? Its result will be removed from the standings.</string>
     <string name="edit_score">Edit score</string>
     <string name="score_invalid">Enter whole scores from 0 to 99</string>
     <string name="save_score">Save score</string>
