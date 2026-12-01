@@ -167,6 +167,7 @@ fun AppNavGraph(appViewModel: AppViewModel, modifier: Modifier = Modifier) {
                 homeTeamName = home.name,
                 awayTeamName = away.name,
                 onSaveScore = { homeScore, awayScore -> appViewModel.saveScore(id, homeScore, awayScore) },
+                onDeleteMatch = { appViewModel.deleteMatch(id) },
                 onBack = onBack
             )
         }

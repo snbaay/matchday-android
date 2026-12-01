@@ -68,6 +68,7 @@
     <string name="match_invalid">Choose two different teams that do not already have a match</string>
     <string name="match_line">%1$s vs %2$s: %3$s:%4$s</string>
     <string name="unplayed_score">–</string>
+    <string name="delete_match">Delete match</string>
     <string name="edit_score">Edit score</string>
     <string name="score_invalid">Enter whole scores from 0 to 99</string>
     <string name="save_score">Save score</string>

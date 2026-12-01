@@ -154,4 +154,16 @@ class InMemoryTournamentRepository(
         }
         return Result.success(Unit)
     }
+
+    @Synchronized
+    override fun deleteMatch(matchId: String): Result<Unit> {
+        if (mutableState.value.matches.none { it.id == matchId }) {
+            return Result.failure(TournamentFailure(TournamentError.MATCH_NOT_FOUND))
+        }
+
+        updateState { data ->
+            data.copy(matches = data.matches.filterNot { it.id == matchId })
+        }
+        return Result.success(Unit)
+    }
 }

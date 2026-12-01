@@ -46,6 +46,7 @@ fun ScoreScreen(
     homeTeamName: String,
     awayTeamName: String,
     onSaveScore: (Int, Int) -> Result<Unit>,
+    onDeleteMatch: () -> Result<Unit>,
     onBack: () -> Unit
 ) {
     var homeScoreInput by rememberSaveable(match.id, match.homeScore) {
@@ -191,6 +192,22 @@ fun ScoreScreen(
             ) {
                 Text(stringResource(R.string.save_score))
             }
+            TextButton(
+                onClick = {
+                    val result = onDeleteMatch()
+                    if (result.isSuccess) {
+                        onBack()
+                    } else {
+                        errorMessage = result.exceptionOrNull().errorText()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = stringResource(R.string.delete_match),
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
         }
     }
 }
@@ -281,6 +298,7 @@ private fun ScoreScreenPlannedPreview() {
             homeTeamName = "Arsenal",
             awayTeamName = "Liverpool",
             onSaveScore = { _, _ -> Result.success(Unit) },
+            onDeleteMatch = { Result.success(Unit) },
             onBack = {}
         )
     }
@@ -302,6 +320,7 @@ private fun ScoreScreenFinishedPreview() {
             homeTeamName = "Real Madrid",
             awayTeamName = "Barcelona",
             onSaveScore = { _, _ -> Result.success(Unit) },
+            onDeleteMatch = { Result.success(Unit) },
             onBack = {}
         )
     }

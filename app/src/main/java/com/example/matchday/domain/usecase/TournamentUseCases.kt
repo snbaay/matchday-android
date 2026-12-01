@@ -37,6 +37,10 @@ class SaveScoreUseCase(private val repository: TournamentRepository) {
         repository.saveScore(matchId, homeScore, awayScore)
 }
 
+class DeleteMatchUseCase(private val repository: TournamentRepository) {
+    operator fun invoke(matchId: String): Result<Unit> = repository.deleteMatch(matchId)
+}
+
 class GetStandingsUseCase(
     private val repository: TournamentRepository,
     private val calculateStandings: CalculateStandingsUseCase

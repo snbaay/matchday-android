@@ -5,6 +5,7 @@ import com.example.matchday.data.local.InMemoryTournamentDataSource
 import com.example.matchday.domain.usecase.AddTeamUseCase
 import com.example.matchday.domain.usecase.CreateMatchUseCase
 import com.example.matchday.domain.usecase.CreateTournamentUseCase
+import com.example.matchday.domain.usecase.DeleteMatchUseCase
 import com.example.matchday.domain.usecase.DeleteTournamentUseCase
 import com.example.matchday.domain.usecase.GetStandingsUseCase
 import com.example.matchday.domain.usecase.CalculateStandingsUseCase
@@ -22,7 +23,8 @@ class AppViewModelTest {
             ObserveTournamentsUseCase(repository), CreateTournamentUseCase(repository),
             AddTeamUseCase(repository), CreateMatchUseCase(repository),
             SaveScoreUseCase(repository), GetStandingsUseCase(repository, CalculateStandingsUseCase()),
-            DeleteTournamentUseCase(repository), RenameTournamentUseCase(repository)
+            DeleteTournamentUseCase(repository), RenameTournamentUseCase(repository),
+            DeleteMatchUseCase(repository)
         )
         val tournament = viewModel.createTournament(" Cup ").getOrThrow()
         val home = viewModel.addTeam(tournament, "Arsenal").getOrThrow()
@@ -44,5 +46,11 @@ class AppViewModelTest {
         assertEquals(longestName, viewModel.uiState.value.data.tournaments.single().name)
         assertEquals(tournament, viewModel.uiState.value.data.tournaments.single().id)
         assertEquals(match, viewModel.uiState.value.data.matches.single().id)
+
+        viewModel.deleteMatch(match).getOrThrow()
+        assertTrue(viewModel.uiState.value.data.matches.isEmpty())
+        assertEquals(listOf(0, 0), viewModel.standingsFor(tournament).map { it.points })
+        assertTrue(viewModel.deleteMatch(match).isFailure)
+        viewModel.createMatch(tournament, home, away).getOrThrow()
     }
 }
