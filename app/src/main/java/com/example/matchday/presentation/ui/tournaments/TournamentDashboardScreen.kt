@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -41,6 +42,9 @@ fun TournamentDashboardScreen(
     onDeleteTournament: () -> Result<Unit>,
     onRenameTournament: (String) -> Result<Unit>
 ) {
+    val progressDenominator = matchCount.coerceAtLeast(1)
+    val progress = completedMatchCount.toFloat() / progressDenominator
+    val progressPercent = (100L * completedMatchCount / progressDenominator).toInt()
     var showRenameDialog by rememberSaveable(tournament.id) { mutableStateOf(false) }
     var showDeleteDialog by rememberSaveable(tournament.id) { mutableStateOf(false) }
 
@@ -68,10 +72,21 @@ fun TournamentDashboardScreen(
                 text = stringResource(R.string.team_count, teamCount),
                 style = MaterialTheme.typography.bodyLarge
             )
-            Text(
-                text = stringResource(R.string.completed_matches, completedMatchCount, matchCount),
-                style = MaterialTheme.typography.bodyLarge
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.completed_matches, completedMatchCount, matchCount),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Text(
+                    text = stringResource(R.string.tournament_progress_percent, progressPercent),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
             Button(onClick = onTeams, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.teams))
             }
