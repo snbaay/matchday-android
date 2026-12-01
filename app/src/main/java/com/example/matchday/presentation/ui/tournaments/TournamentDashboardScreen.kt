@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -36,6 +37,7 @@ fun TournamentDashboardScreen(
     onBack: () -> Unit,
     onDeleteTournament: () -> Result<Unit>
 ) {
+    var showDeleteDialog by rememberSaveable(tournament.id) { mutableStateOf(false) }
     var deleteError by rememberSaveable(tournament.id) { mutableStateOf<Int?>(null) }
 
     Surface(
@@ -77,12 +79,8 @@ fun TournamentDashboardScreen(
             }
             TextButton(
                 onClick = {
-                    val result = onDeleteTournament()
-                    if (result.isSuccess) {
-                        onBack()
-                    } else {
-                        deleteError = result.exceptionOrNull().errorText()
-                    }
+                    deleteError = null
+                    showDeleteDialog = true
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -91,9 +89,41 @@ fun TournamentDashboardScreen(
                     color = MaterialTheme.colorScheme.error
                 )
             }
-            deleteError?.let {
-                Text(stringResource(it), color = MaterialTheme.colorScheme.error)
-            }
         }
+    }
+
+    if (showDeleteDialog) {
+        val dismiss = {
+            showDeleteDialog = false
+            deleteError = null
+        }
+        AlertDialog(
+            onDismissRequest = dismiss,
+            title = { Text(stringResource(R.string.delete_tournament)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.delete_tournament_confirmation, tournament.name))
+                    deleteError?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val result = onDeleteTournament()
+                        if (result.isSuccess) {
+                            dismiss()
+                            onBack()
+                        } else {
+                            deleteError = result.exceptionOrNull().errorText()
+                        }
+                    }
+                ) {
+                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) }
+            }
+        )
     }
 }
