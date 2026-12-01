@@ -24,7 +24,7 @@ import com.example.matchday.R
 import com.example.matchday.presentation.ui.matches.MatchesScreen
 import com.example.matchday.presentation.ui.matches.ScoreScreen
 import com.example.matchday.presentation.ui.savedclubs.MyClubsScreen
-import com.example.matchday.presentation.ui.standings.StandingsScreen
+import com.example.matchday.presentation.ui.standings.StandingsExportScreen
 import com.example.matchday.presentation.ui.teams.TeamsScreen
 import com.example.matchday.presentation.ui.teams.clubSearchItems
 import com.example.matchday.presentation.ui.tournaments.TournamentDashboardScreen
@@ -34,7 +34,6 @@ import com.example.matchday.presentation.viewmodel.ClubSearchViewModel
 import com.example.matchday.presentation.viewmodel.SavedClubsMessage
 import com.example.matchday.presentation.viewmodel.SavedClubsUiState
 import com.example.matchday.presentation.viewmodel.SavedClubsViewModel
-import com.example.matchday.presentation.viewmodel.StandingsExportUiState
 import com.example.matchday.presentation.viewmodel.StandingsExportViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -175,15 +174,11 @@ fun AppNavGraph(appViewModel: AppViewModel, modifier: Modifier = Modifier) {
             val tournament = data.tournaments.find { it.id == id }
             if (tournament == null) MissingItemScreen(onBack) else {
                 val export = koinViewModel<StandingsExportViewModel>(viewModelStoreOwner = entry)
-                val exportState by export.uiState.collectAsStateWithLifecycle()
-                StandingsScreen(
+                StandingsExportScreen(
                     tournamentName = tournament.name,
                     rows = appViewModel.standingsFor(id),
                     onBack = onBack,
-                    showExportConfirmation = exportState == StandingsExportUiState.Confirming,
-                    onExportRequest = export::requestExport,
-                    onExportDismiss = export::dismissConfirmation,
-                    onExportConfirm = { export.confirmExport() }
+                    export = export
                 )
             }
         }

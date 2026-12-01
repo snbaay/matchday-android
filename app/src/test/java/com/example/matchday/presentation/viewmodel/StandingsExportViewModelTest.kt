@@ -27,8 +27,13 @@ class StandingsExportViewModelTest {
         viewModel.requestExport()
         assertTrue(viewModel.confirmExport())
         assertFalse(viewModel.confirmExport())
-        assertEquals(StandingsExportUiState.Confirmed, viewModel.uiState.value)
+        assertEquals(StandingsExportUiState.SelectingDocument, viewModel.uiState.value)
 
+        viewModel.requestExport()
+        assertFalse(viewModel.confirmExport())
+        assertEquals(StandingsExportUiState.SelectingDocument, viewModel.uiState.value)
+
+        viewModel.onDocumentPickerResult(null)
         viewModel.requestExport()
         assertTrue(viewModel.confirmExport())
     }
@@ -46,6 +51,34 @@ class StandingsExportViewModelTest {
         assertEquals(StandingsExportUiState.Confirming, secondTournament.uiState.value)
 
         secondTournament.dismissConfirmation()
-        assertEquals(StandingsExportUiState.Confirmed, firstTournament.uiState.value)
+        assertEquals(StandingsExportUiState.SelectingDocument, firstTournament.uiState.value)
+    }
+
+    @Test
+    fun storesSelectedUriOnlyWhileAwaitingThePickerResult() {
+        val viewModel = StandingsExportViewModel()
+        val uri = "content://documents/selected.csv"
+
+        viewModel.onDocumentPickerResult(uri)
+        assertEquals(StandingsExportUiState.Idle, viewModel.uiState.value)
+
+        viewModel.requestExport()
+        assertTrue(viewModel.confirmExport())
+        viewModel.onDocumentPickerResult(uri)
+        assertEquals(StandingsExportUiState.DocumentSelected(uri), viewModel.uiState.value)
+
+        viewModel.requestExport()
+        assertEquals(StandingsExportUiState.Confirming, viewModel.uiState.value)
+    }
+
+    @Test
+    fun filePickerCancellationReturnsToIdle() {
+        val viewModel = StandingsExportViewModel()
+        viewModel.requestExport()
+        assertTrue(viewModel.confirmExport())
+
+        viewModel.onDocumentPickerResult(null)
+
+        assertEquals(StandingsExportUiState.Idle, viewModel.uiState.value)
     }
 }

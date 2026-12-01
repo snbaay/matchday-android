@@ -1,5 +1,6 @@
 package com.example.matchday.presentation.ui.standings
 
+import android.accessibilityservice.AccessibilityService
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
@@ -9,7 +10,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.example.matchday.MainActivity
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,7 +31,7 @@ class StandingsExportNavigationTest {
         openExportConfirmation()
         composeRule.activityRule.scenario.recreate()
         composeRule.onNode(isDialog()).assertIsDisplayed()
-        composeRule.onNodeWithText("Export").performClick()
+        composeRule.onNodeWithText("Cancel").performClick()
         composeRule.onNode(isDialog()).assertDoesNotExist()
         repeat(2) { composeRule.onNodeWithText("Back").performClick() }
 
@@ -38,6 +41,28 @@ class StandingsExportNavigationTest {
         composeRule.onNodeWithText("Cancel").performClick()
         composeRule.onNode(isDialog()).assertDoesNotExist()
         composeRule.onNodeWithText("Second Export Cup").assertIsDisplayed()
+    }
+
+    @Test
+    fun confirmingOpensSystemPickerAndSystemBackReturnsToStandings() {
+        createTournament("System Picker Cup")
+        openStandings("System Picker Cup")
+        openExportConfirmation()
+        composeRule.onNodeWithText("Export").performClick()
+
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val appPackage = instrumentation.targetContext.packageName
+        val automation = instrumentation.uiAutomation
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            val window = automation.rootInActiveWindow
+            window != null && window.packageName != appPackage &&
+                window.findAccessibilityNodeInfosByText("standings.csv").isNotEmpty()
+        }
+        assertTrue(automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK))
+
+        composeRule.onNodeWithText("System Picker Cup").assertIsDisplayed()
+        openExportConfirmation()
+        composeRule.onNodeWithText("Cancel").performClick()
     }
 
     private fun createTournament(name: String) {

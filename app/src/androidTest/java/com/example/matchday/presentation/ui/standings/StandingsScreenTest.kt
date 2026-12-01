@@ -110,7 +110,7 @@ class StandingsScreenTest {
 
         composeRule.onNode(isDialog()).assertDoesNotExist()
         composeRule.runOnIdle {
-            assertEquals(StandingsExportUiState.Confirmed, viewModel.uiState.value)
+            assertEquals(StandingsExportUiState.SelectingDocument, viewModel.uiState.value)
         }
     }
 
