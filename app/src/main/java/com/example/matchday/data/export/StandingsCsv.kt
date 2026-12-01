@@ -11,7 +11,7 @@ fun writeStandingsCsv(snapshot: StandingsExportSnapshot, output: Appendable) {
     snapshot.rows.forEachIndexed { index, row ->
         val fields = listOf(
             index + 1,
-            row.teamName,
+            encodeTeamName(row.teamName),
             row.played,
             row.won,
             row.drawn,
@@ -23,4 +23,11 @@ fun writeStandingsCsv(snapshot: StandingsExportSnapshot, output: Appendable) {
         )
         output.append(fields.joinToString(",")).append(LINE_END)
     }
+}
+
+private fun encodeTeamName(name: String): String {
+    val needsQuotes = name.any { it == ',' || it == '"' || it == '\r' || it == '\n' }
+    if (!needsQuotes) return name
+
+    return "\"" + name.replace("\"", "\"\"") + "\""
 }

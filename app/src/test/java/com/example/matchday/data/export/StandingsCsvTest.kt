@@ -27,6 +27,23 @@ class StandingsCsvTest {
         )
     }
 
+    @Test
+    fun preservesUnicodeAndEscapesSpecialCharactersInTeamNames() {
+        val names = listOf(
+            "Қайрат" to "Қайрат",
+            "Алматы, ФК" to "\"Алматы, ФК\"",
+            "ФК \"Қайрат\"" to "\"ФК \"\"Қайрат\"\"\"",
+            "Astana\rNorth" to "\"Astana\rNorth\"",
+            "Astana\nYouth" to "\"Astana\nYouth\"",
+            "Astana\r\nWomen" to "\"Astana\r\nWomen\""
+        )
+
+        for ((name, escaped) in names) {
+            val row = StandingRow("1", name, 0, 0, 0, 0, 0, 0, 0)
+            assertEquals(HEADER + "\r\n1," + escaped + ",0,0,0,0,0,0,0,0\r\n", csvFor(listOf(row)))
+        }
+    }
+
     private fun csvFor(rows: List<StandingRow>): String =
         buildString { writeStandingsCsv(StandingsExportSnapshot(rows), this) }
 }
