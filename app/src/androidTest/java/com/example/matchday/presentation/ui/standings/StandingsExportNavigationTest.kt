@@ -4,12 +4,15 @@ import android.accessibilityservice.AccessibilityService
 import android.app.UiAutomation
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -18,6 +21,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.matchday.MainActivity
@@ -45,8 +50,8 @@ class StandingsExportNavigationTest {
 
     @Test
     fun leavingOneTournamentDoesNotCarryItsConfirmationIntoAnotherTournament() {
-        createTournament("First Export Cup")
-        createTournament("Second Export Cup")
+        createTournamentWithTeam("First Export Cup")
+        createTournamentWithTeam("Second Export Cup")
 
         openStandings("First Export Cup")
         openExportConfirmation()
@@ -66,7 +71,7 @@ class StandingsExportNavigationTest {
 
     @Test
     fun confirmingOpensSystemPickerAndSystemBackReturnsToStandings() {
-        createTournament("System Picker Cup")
+        createTournamentWithTeam("System Picker Cup")
         openStandings("System Picker Cup")
         openExportConfirmation()
         composeRule.onNodeWithText("Export").performClick()
@@ -89,48 +94,52 @@ class StandingsExportNavigationTest {
     @Test
     fun savesTheDisplayedStandingsThroughTheSystemPicker() {
         val tournamentName = "CSV-" + UUID.randomUUID().toString().take(8)
-        val fileName = tournamentName + "_standings.csv"
-        val tournament = createTournament(tournamentName)
-        val otherTournament = createTournament("Other CSV Cup")
-        repository.addTeam(otherTournament, "Other Team").getOrThrow()
-        val home = repository.addTeam(tournament, "Arsenal").getOrThrow()
-        val away = repository.addTeam(tournament, "Barcelona").getOrThrow()
-        val match = repository.createMatch(tournament, home, away).getOrThrow()
-        repository.saveScore(match, 2, 0).getOrThrow()
-        repository.saveScore(match, 1, 5).getOrThrow()
-
-        openStandings(tournamentName)
-        val leader = composeRule.onNodeWithText("Barcelona").assertIsDisplayed()
-        val runnerUp = composeRule.onNodeWithText("Arsenal").assertIsDisplayed()
-        assertTrue(leader.getUnclippedBoundsInRoot().top < runnerUp.getUnclippedBoundsInRoot().top)
-        composeRule.onNodeWithText("+4").assertIsDisplayed()
-        composeRule.onNodeWithText("-4").assertIsDisplayed()
-        composeRule.onNodeWithText("Other Team").assertDoesNotExist()
-
+        val suggestedName = tournamentName + "_standings.csv"
+        val updatedFile = "$tournamentName-updated.csv"
+        val header = "\uFEFFPosition,Team,Played,Won,Drawn,Lost,GoalsFor,GoalsAgainst,GoalDifference,Points\r\n"
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val filePath = "/sdcard/Download/$fileName"
-        try {
-            openExportConfirmation()
-            composeRule.onNodeWithText("Export").performClick()
-            composeRule.waitUntil(timeoutMillis = 10_000) {
-                automation.rootInActiveWindow?.findAccessibilityNodeInfosByText(fileName)?.isNotEmpty() == true
-            }
-            if (automation.rootInActiveWindow.findAccessibilityNodeInfosByText("Downloads").isEmpty()) {
-                clickPickerNode(automation, "Show roots")
-                clickPickerNode(automation, "Downloads")
-            }
-            clickPickerNode(automation, "Save")
 
-            var csv = ""
-            composeRule.waitUntil(timeoutMillis = 10_000) {
-                csv = runShell(automation, "cat $filePath 2>/dev/null")
-                csv.endsWith("\r\n") && csv.count { it == '\n' } >= 3
-            }
+        createTournamentWithTeam("Other CSV Cup", "Other Team")
+        click("+ Create Tournament")
+        composeRule.onNode(hasSetTextAction()).performTextInput(tournamentName)
+        click("Create")
+        tournamentIds += repository.state.value.tournaments.single { it.name == tournamentName }.id
+        openStandings(tournamentName)
+        composeRule.onNodeWithContentDescription("Export CSV file for tournament standings").assertIsNotEnabled()
+        click("Back")
+        click("Teams")
+        addTeam("Arsenal")
+        addTeam("Barcelona")
+        click("Back")
+        click("Matches")
+        click("+ Create Match")
+        click("Create")
+        composeRule.onNodeWithText("Planned").assertIsDisplayed()
+        click("Back")
+
+        try {
+            click("Standings")
+            assertTeamOrder("Arsenal", "Barcelona")
             assertEquals(
-                "\uFEFFPosition,Team,Played,Won,Drawn,Lost,GoalsFor,GoalsAgainst,GoalDifference,Points\r\n" +
-                    "1,Barcelona,1,1,0,0,5,1,4,3\r\n" +
-                    "2,Arsenal,1,0,0,1,1,5,-4,0\r\n",
-                csv
+                header + "1,Arsenal,0,0,0,0,0,0,0,0\r\n2,Barcelona,0,0,0,0,0,0,0,0\r\n",
+                saveCsv(automation, suggestedName, suggestedName)
+            )
+            click("Back")
+            click("Matches")
+            setScore("2", "0")
+            composeRule.onNodeWithText("2 - 0").assertIsDisplayed()
+            setScore("1", "5")
+            composeRule.onNodeWithText("1 - 5").assertIsDisplayed()
+            click("Back")
+            click("Standings")
+            assertTeamOrder("Barcelona", "Arsenal")
+            composeRule.onNodeWithText("+4").assertIsDisplayed()
+            composeRule.onNodeWithText("-4").assertIsDisplayed()
+            composeRule.onNodeWithText("Other Team").assertDoesNotExist()
+
+            assertEquals(
+                header + "1,Barcelona,1,1,0,0,5,1,4,3\r\n2,Arsenal,1,0,0,1,1,5,-4,0\r\n",
+                saveCsv(automation, suggestedName, updatedFile)
             )
             composeRule.onNodeWithText(tournamentName).assertIsDisplayed()
             val message = "CSV exported successfully"
@@ -155,9 +164,67 @@ class StandingsExportNavigationTest {
             } finally {
                 scenario.onActivity { it.requestedOrientation = originalRequest }
             }
+            click("Back")
+            composeRule.onNodeWithText("Standings").assertIsDisplayed()
+            click("Back")
+            composeRule.onNodeWithText("Tournaments").assertIsDisplayed()
         } finally {
-            runShell(automation, "rm -f $filePath")
+            runShell(automation, "rm -f /sdcard/Download/$suggestedName /sdcard/Download/$updatedFile")
         }
+    }
+
+    private fun saveCsv(automation: UiAutomation, suggestedName: String, fileName: String): String {
+        openExportConfirmation()
+        click("Export")
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            automation.rootInActiveWindow?.findAccessibilityNodeInfosByText(suggestedName)?.isNotEmpty() == true
+        }
+        if (automation.rootInActiveWindow.findAccessibilityNodeInfosByText("Downloads").isEmpty()) {
+            clickPickerNode(automation, "Show roots")
+            clickPickerNode(automation, "Downloads")
+        }
+        if (fileName != suggestedName) {
+            val arguments = Bundle().apply {
+                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, fileName)
+            }
+            composeRule.waitUntil(timeoutMillis = 10_000) {
+                automation.rootInActiveWindow?.findAccessibilityNodeInfosByText(suggestedName)
+                    ?.any { it.isEditable && it.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments) } == true
+            }
+        }
+        clickPickerNode(automation, "Save")
+
+        var csv = ""
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            csv = runShell(automation, "cat /sdcard/Download/$fileName 2>/dev/null")
+            csv.endsWith("\r\n") && csv.count { it == '\n' } >= 3
+        }
+        return csv
+    }
+
+    private fun addTeam(name: String) {
+        click("Add Team")
+        composeRule.onNode(hasSetTextAction() and hasText("Team name")).performTextInput(name)
+        click("Save")
+        composeRule.onNodeWithText(name).assertIsDisplayed()
+    }
+
+    private fun setScore(home: String, away: String) {
+        click("Barcelona")
+        val fields = composeRule.onAllNodes(hasSetTextAction())
+        fields[0].performTextReplacement(home)
+        fields[1].performTextReplacement(away)
+        click("Save score")
+    }
+
+    private fun assertTeamOrder(first: String, second: String) {
+        val leader = composeRule.onNodeWithText(first).assertIsDisplayed()
+        val runnerUp = composeRule.onNodeWithText(second).assertIsDisplayed()
+        assertTrue(leader.getUnclippedBoundsInRoot().top < runnerUp.getUnclippedBoundsInRoot().top)
+    }
+
+    private fun click(text: String) {
+        composeRule.onNodeWithText(text).performClick()
     }
 
     private fun clickPickerNode(automation: UiAutomation, label: String) {
@@ -176,10 +243,10 @@ class StandingsExportNavigationTest {
         ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command))
             .bufferedReader(Charsets.UTF_8).use { it.readText() }
 
-    private fun createTournament(name: String): String {
+    private fun createTournamentWithTeam(name: String, teamName: String = "Arsenal") {
         val id = repository.createTournament(name).getOrThrow()
         tournamentIds += id
-        return id
+        repository.addTeam(id, teamName).getOrThrow()
     }
 
     private fun openStandings(name: String) {

@@ -50,10 +50,16 @@ class StandingsExportViewModel(
         mutableUiState.compareAndSet(StandingsExportUiState.Confirming, StandingsExportUiState.Idle)
     }
 
-    fun confirmExport(rows: List<StandingRow>): Boolean = mutableUiState.compareAndSet(
-        StandingsExportUiState.Confirming,
-        StandingsExportUiState.SelectingDocument(StandingsExportSnapshot(rows))
-    )
+    fun confirmExport(rows: List<StandingRow>): Boolean {
+        if (rows.isEmpty()) {
+            dismissConfirmation()
+            return false
+        }
+        return mutableUiState.compareAndSet(
+            StandingsExportUiState.Confirming,
+            StandingsExportUiState.SelectingDocument(StandingsExportSnapshot(rows))
+        )
+    }
 
     fun onDocumentPickerResult(uri: String?) {
         val selection = mutableUiState.value as? StandingsExportUiState.SelectingDocument ?: return

@@ -28,6 +28,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.matchday.domain.model.StandingRow
 import com.example.matchday.domain.model.StandingsExportError
 import com.example.matchday.domain.model.StandingsExportFailure
 import com.example.matchday.domain.model.StandingsExportSnapshot
@@ -60,6 +61,20 @@ class StandingsDocumentPickerTest {
         }
     }))
     private val tournamentName = mutableStateOf("Picker Cup")
+    private val zeroStatRows = listOf(StandingRow("1", "Arsenal", 0, 0, 0, 0, 0, 0, 0))
+
+    @Test
+    fun emptyStandingsDisableExportAndDoNotOpenTheConfirmation() {
+        showStandings(rows = emptyList())
+
+        composeRule.onNodeWithContentDescription("Export CSV file for tournament standings")
+            .assertIsNotEnabled().performTouchInput { click() }
+        assertNoExportOutcome()
+        composeRule.runOnIdle {
+            assertEquals(StandingsExportUiState.Idle, export.uiState.value)
+            assertTrue(picker.launches.isEmpty())
+        }
+    }
 
     @Test
     fun confirmationLaunchesCreateDocumentOnceAndDeliversTheUri() {
@@ -86,8 +101,16 @@ class StandingsDocumentPickerTest {
     }
 
     @Test
-    fun cancelledDocumentReturnsToIdleAndAllowsAnotherAttempt() {
+    fun cancellingTheDialogAndPickerSkipsWritingAndAllowsAnotherAttempt() {
         showStandings()
+        composeRule.onNodeWithContentDescription("Export CSV file for tournament standings").performClick()
+        composeRule.onNodeWithText("Cancel").performClick()
+        assertNoExportOutcome()
+        composeRule.runOnIdle {
+            assertEquals(StandingsExportUiState.Idle, export.uiState.value)
+            assertTrue(picker.launches.isEmpty())
+        }
+
         requestDocument()
 
         composeRule.runOnIdle {
@@ -96,12 +119,15 @@ class StandingsDocumentPickerTest {
             assertEquals(StandingsExportUiState.Idle, export.uiState.value)
             assertTrue(writtenUris.isEmpty())
         }
-        composeRule.onNode(isDialog()).assertDoesNotExist()
-        composeRule.onNodeWithText(successMessage).assertDoesNotExist()
-        composeRule.onNodeWithText(writeErrorMessage).assertDoesNotExist()
-        composeRule.onNodeWithText("Operation failed").assertDoesNotExist()
+        assertNoExportOutcome()
         requestDocument()
-        composeRule.runOnIdle { assertEquals(2, picker.launches.size) }
+        val retryUri = "content://documents/after-cancel.csv"
+        returnDocument(retryUri)
+        composeRule.onNodeWithText(successMessage).assertIsDisplayed()
+        composeRule.runOnIdle {
+            assertEquals(2, picker.launches.size)
+            assertEquals(listOf(retryUri), writtenUris)
+        }
     }
 
     @Test
@@ -195,13 +221,26 @@ class StandingsDocumentPickerTest {
         }
     }
 
-    private fun showStandings() {
+    private fun assertNoExportOutcome() {
+        composeRule.onNode(isDialog()).assertDoesNotExist()
+        exportProgress().assertDoesNotExist()
+        listOf(
+            successMessage,
+            writeErrorMessage,
+            "Could not open the CSV file. Choose another location.",
+            "Cannot save the CSV file here. Choose another location.",
+            "Operation failed"
+        ).forEach { composeRule.onNodeWithText(it).assertDoesNotExist() }
+        composeRule.runOnIdle { assertTrue(writtenUris.isEmpty()) }
+    }
+
+    private fun showStandings(rows: List<StandingRow> = zeroStatRows) {
         composeRule.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides picker) {
                 MatchdayTheme {
                     StandingsExportScreen(
                         tournamentName = tournamentName.value,
-                        rows = emptyList(),
+                        rows = rows,
                         onBack = { backClicks++ },
                         export = export
                     )

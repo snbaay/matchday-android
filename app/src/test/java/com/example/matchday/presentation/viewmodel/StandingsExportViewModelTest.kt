@@ -28,6 +28,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class StandingsExportViewModelTest {
     private val writes = mutableListOf<Pair<String, List<StandingRow>>>()
+    private val zeroStatRows = listOf(StandingRow("1", "Arsenal", 0, 0, 0, 0, 0, 0, 0))
 
     @Before
     fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
@@ -45,7 +46,23 @@ class StandingsExportViewModelTest {
         viewModel.dismissConfirmation()
 
         assertEquals(StandingsExportUiState.Idle, viewModel.uiState.value)
+        assertFalse(viewModel.confirmExport(zeroStatRows))
+    }
+
+    @Test
+    fun emptyStandingsCannotBeConfirmedOrWritten() = runTest {
+        val viewModel = viewModel()
+        val messages = mutableListOf<StandingsExportMessage>()
+        backgroundScope.launch { viewModel.messages.toList(messages) }
+        viewModel.requestExport()
+
         assertFalse(viewModel.confirmExport(emptyList()))
+        viewModel.onDocumentPickerResult("content://documents/empty.csv")
+        runCurrent()
+
+        assertEquals(StandingsExportUiState.Idle, viewModel.uiState.value)
+        assertTrue(writes.isEmpty())
+        assertTrue(messages.isEmpty())
     }
 
     @Test
@@ -62,7 +79,7 @@ class StandingsExportViewModelTest {
         viewModel.onDocumentPickerResult(uri)
         viewModel.requestExport()
         assertTrue(viewModel.confirmExport(visibleRows))
-        assertFalse(viewModel.confirmExport(visibleRows))
+        assertFalse(viewModel.confirmExport(listOf(leader, runnerUp)))
         visibleRows.clear()
         runCurrent()
         assertTrue(writes.isEmpty())
@@ -73,7 +90,7 @@ class StandingsExportViewModelTest {
 
         viewModel.onDocumentPickerResult(uri)
         viewModel.requestExport()
-        assertFalse(viewModel.confirmExport(visibleRows))
+        assertFalse(viewModel.confirmExport(listOf(leader, runnerUp)))
         assertEquals(StandingsExportUiState.Exporting, viewModel.uiState.value)
         assertTrue(messages.isEmpty())
         writeResult.complete(Result.success(Unit))
@@ -93,11 +110,13 @@ class StandingsExportViewModelTest {
     fun cancellingPickerDiscardsOnlyTheCurrentTournamentSnapshot() = runTest {
         val first = viewModel()
         val second = viewModel()
+        val messages = mutableListOf<StandingsExportMessage>()
+        backgroundScope.launch { first.messages.toList(messages) }
         first.requestExport()
         assertEquals(StandingsExportUiState.Idle, second.uiState.value)
         second.requestExport()
-        assertTrue(first.confirmExport(emptyList()))
-        assertTrue(second.confirmExport(emptyList()))
+        assertTrue(first.confirmExport(zeroStatRows))
+        assertTrue(second.confirmExport(zeroStatRows))
 
         first.onDocumentPickerResult(null)
         runCurrent()
@@ -105,6 +124,9 @@ class StandingsExportViewModelTest {
         assertEquals(StandingsExportUiState.Idle, first.uiState.value)
         assertTrue(second.uiState.value is StandingsExportUiState.SelectingDocument)
         assertTrue(writes.isEmpty())
+        assertTrue(messages.isEmpty())
+        first.requestExport()
+        assertTrue(first.confirmExport(zeroStatRows))
     }
 
     @Test
@@ -113,7 +135,7 @@ class StandingsExportViewModelTest {
         val messages = mutableListOf<StandingsExportMessage>()
         backgroundScope.launch { viewModel.messages.toList(messages) }
         viewModel.requestExport()
-        assertTrue(viewModel.confirmExport(emptyList()))
+        assertTrue(viewModel.confirmExport(zeroStatRows))
         viewModel.onDocumentPickerResult("content://documents/selected.csv")
         runCurrent()
 
@@ -131,7 +153,7 @@ class StandingsExportViewModelTest {
         val messages = mutableListOf<StandingsExportMessage>()
         backgroundScope.launch { viewModel.messages.toList(messages) }
         viewModel.requestExport()
-        assertTrue(viewModel.confirmExport(emptyList()))
+        assertTrue(viewModel.confirmExport(zeroStatRows))
         viewModel.onDocumentPickerResult("content://documents/selected.csv")
         runCurrent()
 
@@ -141,7 +163,7 @@ class StandingsExportViewModelTest {
 
         result = Result.success(Unit)
         viewModel.requestExport()
-        assertTrue(viewModel.confirmExport(emptyList()))
+        assertTrue(viewModel.confirmExport(zeroStatRows))
         viewModel.onDocumentPickerResult("content://documents/retry.csv")
         runCurrent()
 
@@ -155,7 +177,7 @@ class StandingsExportViewModelTest {
         val messages = mutableListOf<StandingsExportMessage>()
         backgroundScope.launch { viewModel.messages.toList(messages) }
         viewModel.requestExport()
-        assertTrue(viewModel.confirmExport(emptyList()))
+        assertTrue(viewModel.confirmExport(zeroStatRows))
         viewModel.onDocumentPickerResult("content://documents/selected.csv")
         runCurrent()
 

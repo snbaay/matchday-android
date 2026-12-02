@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.matchday.domain.model.StandingRow
 import com.example.matchday.presentation.ui.theme.MatchdayTheme
 import com.example.matchday.presentation.viewmodel.StandingsExportUiState
 import com.example.matchday.presentation.viewmodel.StandingsExportViewModel
@@ -40,6 +42,7 @@ class StandingsScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
     private val exportDescription = "Export CSV file for tournament standings"
+    private val rows = listOf(StandingRow("1", "Arsenal", 0, 0, 0, 0, 0, 0, 0))
 
     @Test
     fun exportActionFitsBesideTitleAndBackOnSmallScreen() {
@@ -49,7 +52,7 @@ class StandingsScreenTest {
                 Box(Modifier.width(320.dp).testTag("narrow-standings")) {
                     StandingsScreen(
                         tournamentName = tournamentName,
-                        rows = emptyList(),
+                        rows = rows,
                         onBack = {},
                         showExportConfirmation = false,
                         onExportRequest = {},
@@ -65,6 +68,7 @@ class StandingsScreenTest {
         val export = composeRule.onNodeWithContentDescription(exportDescription)
             .assertIsDisplayed()
             .assertHasClickAction()
+            .assertIsEnabled()
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Text))
         composeRule.onAllNodesWithContentDescription(exportDescription).assertCountEquals(1)
 
@@ -122,12 +126,12 @@ class StandingsScreenTest {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 StandingsScreen(
                     tournamentName = "SDU FIFA Cup",
-                    rows = emptyList(),
+                    rows = rows,
                     onBack = {},
                     showExportConfirmation = state == StandingsExportUiState.Confirming,
                     onExportRequest = viewModel::requestExport,
                     onExportDismiss = viewModel::dismissConfirmation,
-                    onExportConfirm = { viewModel.confirmExport(emptyList()) }
+                    onExportConfirm = { viewModel.confirmExport(rows) }
                 )
             }
         }

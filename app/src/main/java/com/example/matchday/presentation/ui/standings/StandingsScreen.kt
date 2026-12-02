@@ -92,7 +92,7 @@ fun StandingsScreen(
                     val exportingDescription = stringResource(R.string.standings_export_in_progress)
                     TextButton(
                         onClick = onExportRequest,
-                        enabled = !isExporting,
+                        enabled = rows.isNotEmpty() && !isExporting,
                         modifier = Modifier.semantics {
                             contentDescription = exportDescription
                             if (isExporting) stateDescription = exportingDescription
@@ -178,7 +178,7 @@ fun StandingsScreen(
             onDismissRequest = onExportDismiss,
             title = { Text(stringResource(R.string.standings_export_csv)) },
             confirmButton = {
-                TextButton(onClick = onExportConfirm) {
+                TextButton(onClick = onExportConfirm, enabled = rows.isNotEmpty()) {
                     Text(stringResource(R.string.standings_export_confirm))
                 }
             },
