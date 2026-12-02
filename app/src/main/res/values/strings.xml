@@ -106,6 +106,14 @@
     <string name="score_whole_numbers">Scores must be whole numbers without letters or symbols.</string>
     <string name="score_range">Scores must be between 0 and 99.</string>
     <string name="score_placeholder">0</string>
+    <string name="standings_export_csv">Export CSV</string>
+    <string name="standings_export_csv_description">Export CSV file for tournament standings</string>
+    <string name="standings_export_confirm">Export</string>
+    <string name="standings_export_in_progress">Exporting CSV…</string>
+    <string name="standings_export_success">CSV exported successfully</string>
+    <string name="standings_export_destination_unavailable">Could not open the CSV file. Choose another location.</string>
+    <string name="standings_export_access_denied">Cannot save the CSV file here. Choose another location.</string>
+    <string name="standings_export_write_failed">Could not save the CSV file. Try again.</string>
     <string name="standings_position_header">#</string>
     <string name="standings_team_header">Team</string>
     <string name="standings_played_header">P</string>

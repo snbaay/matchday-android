@@ -24,7 +24,7 @@ import com.example.matchday.R
 import com.example.matchday.presentation.ui.matches.MatchesScreen
 import com.example.matchday.presentation.ui.matches.ScoreScreen
 import com.example.matchday.presentation.ui.savedclubs.MyClubsScreen
-import com.example.matchday.presentation.ui.standings.StandingsScreen
+import com.example.matchday.presentation.ui.standings.StandingsExportScreen
 import com.example.matchday.presentation.ui.teams.TeamsScreen
 import com.example.matchday.presentation.ui.teams.clubSearchItems
 import com.example.matchday.presentation.ui.tournaments.TournamentDashboardScreen
@@ -34,6 +34,7 @@ import com.example.matchday.presentation.viewmodel.ClubSearchViewModel
 import com.example.matchday.presentation.viewmodel.SavedClubsMessage
 import com.example.matchday.presentation.viewmodel.SavedClubsUiState
 import com.example.matchday.presentation.viewmodel.SavedClubsViewModel
+import com.example.matchday.presentation.viewmodel.StandingsExportViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -176,11 +177,15 @@ fun AppNavGraph(appViewModel: AppViewModel, modifier: Modifier = Modifier) {
         composable<StandingsRoute> { entry ->
             val id = entry.toRoute<StandingsRoute>().tournamentId
             val tournament = data.tournaments.find { it.id == id }
-            if (tournament == null) MissingItemScreen(onBack) else StandingsScreen(
-                tournamentName = tournament.name,
-                rows = appViewModel.standingsFor(id),
-                onBack = onBack
-            )
+            if (tournament == null) MissingItemScreen(onBack) else {
+                val export = koinViewModel<StandingsExportViewModel>(viewModelStoreOwner = entry)
+                StandingsExportScreen(
+                    tournamentName = tournament.name,
+                    rows = appViewModel.standingsFor(id),
+                    onBack = onBack,
+                    export = export
+                )
+            }
         }
     }
 }

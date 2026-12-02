@@ -6,17 +6,24 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,12 +32,17 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
 import com.example.matchday.R
 import com.example.matchday.domain.model.StandingRow
 import com.example.matchday.presentation.ui.theme.MatchdayTheme
@@ -40,10 +52,17 @@ import com.example.matchday.presentation.ui.theme.MatchdayTheme
 fun StandingsScreen(
     tournamentName: String,
     rows: List<StandingRow>,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    showExportConfirmation: Boolean,
+    onExportRequest: () -> Unit,
+    onExportDismiss: () -> Unit,
+    onExportConfirm: () -> Unit,
+    isExporting: Boolean = false,
+    snackbarHostState: SnackbarHostState? = null
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { snackbarHostState?.let { SnackbarHost(it) } },
         topBar = {
             TopAppBar(
                 title = {
@@ -66,6 +85,37 @@ fun StandingsScreen(
                 navigationIcon = {
                     TextButton(onClick = onBack) {
                         Text(stringResource(R.string.back))
+                    }
+                },
+                actions = {
+                    val exportDescription = stringResource(R.string.standings_export_csv_description)
+                    val exportingDescription = stringResource(R.string.standings_export_in_progress)
+                    TextButton(
+                        onClick = onExportRequest,
+                        enabled = rows.isNotEmpty() && !isExporting,
+                        modifier = Modifier.semantics {
+                            contentDescription = exportDescription
+                            if (isExporting) stateDescription = exportingDescription
+                        }
+                    ) {
+                        if (isExporting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_download),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.standings_export_csv),
+                            modifier = Modifier.clearAndSetSemantics {},
+                            maxLines = 1
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -121,6 +171,23 @@ fun StandingsScreen(
                 }
             }
         }
+    }
+
+    if (showExportConfirmation) {
+        AlertDialog(
+            onDismissRequest = onExportDismiss,
+            title = { Text(stringResource(R.string.standings_export_csv)) },
+            confirmButton = {
+                TextButton(onClick = onExportConfirm, enabled = rows.isNotEmpty()) {
+                    Text(stringResource(R.string.standings_export_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onExportDismiss) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
     }
 }
 
@@ -284,7 +351,7 @@ private fun StandingsEmptyState(
     }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, widthDp = 320)
 @Composable
 private fun StandingsScreenPopulatedPreview() {
     val previewRows = listOf(
@@ -325,9 +392,13 @@ private fun StandingsScreenPopulatedPreview() {
 
     MatchdayTheme {
         StandingsScreen(
-            tournamentName = "SDU FIFA Cup",
+            tournamentName = "SDU FIFA Cup Championship Tournament",
             rows = previewRows,
-            onBack = {}
+            onBack = {},
+            showExportConfirmation = false,
+            onExportRequest = {},
+            onExportDismiss = {},
+            onExportConfirm = {}
         )
     }
 }
@@ -339,7 +410,11 @@ private fun StandingsScreenEmptyPreview() {
         StandingsScreen(
             tournamentName = "SDU FIFA Cup",
             rows = emptyList(),
-            onBack = {}
+            onBack = {},
+            showExportConfirmation = false,
+            onExportRequest = {},
+            onExportDismiss = {},
+            onExportConfirm = {}
         )
     }
 }
