@@ -1,5 +1,6 @@
 package com.example.matchday.presentation.ui.standings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -139,7 +140,8 @@ fun StandingsScreen(
                             ) { index, row ->
                                 StandingTableRow(
                                     position = index + 1,
-                                    row = row
+                                    row = row,
+                                    isLeader = index == 0 && row.played > 0
                                 )
                                 if (index < rows.lastIndex) {
                                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -206,7 +208,8 @@ private fun StandingsHeaderRow() {
 @Composable
 private fun StandingTableRow(
     position: Int,
-    row: StandingRow
+    row: StandingRow,
+    isLeader: Boolean
 ) {
     val gdText = if (row.goalDifference > 0) {
         stringResource(R.string.standings_goal_difference_positive, row.goalDifference)
@@ -214,8 +217,13 @@ private fun StandingTableRow(
         row.goalDifference.toString()
     }
 
+    val rowModifier = if (isLeader) {
+        Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+    } else {
+        Modifier
+    }
     Row(
-        modifier = Modifier
+        modifier = rowModifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -227,14 +235,22 @@ private fun StandingTableRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.width(24.dp)
         )
-        Text(
-            text = row.teamName,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = row.teamName,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (isLeader) FontWeight.Bold else FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (isLeader) {
+                Text(
+                    text = stringResource(R.string.standings_leader),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
         StatCellValue(row.played.toString(), width = 24.dp)
         StatCellValue(row.won.toString(), width = 24.dp)
         StatCellValue(row.drawn.toString(), width = 24.dp)

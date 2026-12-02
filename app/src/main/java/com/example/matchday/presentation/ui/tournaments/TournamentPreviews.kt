@@ -87,9 +87,12 @@ private fun TournamentDashboardPreview() {
             ),
             teamCount = 12,
             matchCount = 24,
+            completedMatchCount = 9,
             onTeams = {},
             onMatches = {},
             onStandings = {},
+            onDeleteTournament = { Result.success(Unit) },
+            onRenameTournament = { Result.success(Unit) },
             onBack = {}
         )
     }

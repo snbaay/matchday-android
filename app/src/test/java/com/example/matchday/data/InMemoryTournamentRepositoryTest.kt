@@ -7,6 +7,8 @@ import com.example.matchday.domain.repository.TournamentRepository
 import com.example.matchday.domain.model.AppData
 import com.example.matchday.domain.model.Team
 import com.example.matchday.domain.model.Tournament
+import com.example.matchday.domain.model.TournamentError
+import com.example.matchday.domain.model.TournamentFailure
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -160,5 +162,29 @@ class InMemoryTournamentRepositoryTest {
         assertTrue(result.exceptionOrNull() is IllegalArgumentException)
         assertEquals(previousState, repository.state.value)
         assertEquals(listOf(Tournament(id, longestName)), repository.state.value.tournaments)
+    }
+
+    @Test
+    fun deleteTournamentRemovesOnlyItsTeamsAndMatches() {
+        val repository = InMemoryTournamentRepository(InMemoryTournamentDataSource())
+        val removedId = repository.createTournament("First Cup").getOrThrow()
+        val retainedId = repository.createTournament("Second Cup").getOrThrow()
+        for (tournamentId in listOf(removedId, retainedId)) {
+            val homeTeamId = repository.addTeam(tournamentId, "Arsenal").getOrThrow()
+            val awayTeamId = repository.addTeam(tournamentId, "Barcelona").getOrThrow()
+            val matchId = repository.createMatch(tournamentId, homeTeamId, awayTeamId).getOrThrow()
+            repository.saveScore(matchId, 3, 1).getOrThrow()
+        }
+        val original = repository.state.value
+
+        repository.deleteTournament(removedId).getOrThrow()
+
+        val remaining = repository.state.value
+        assertEquals(original.tournaments.filter { it.id == retainedId }, remaining.tournaments)
+        assertEquals(original.teams.filter { it.tournamentId == retainedId }, remaining.teams)
+        assertEquals(original.matches.filter { it.tournamentId == retainedId }, remaining.matches)
+        val error = repository.deleteTournament(removedId).exceptionOrNull() as TournamentFailure
+        assertEquals(TournamentError.TOURNAMENT_NOT_FOUND, error.error)
+        assertEquals(remaining, repository.state.value)
     }
 }

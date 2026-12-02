@@ -13,6 +13,15 @@ class CreateTournamentUseCase(private val repository: TournamentRepository) {
     operator fun invoke(name: String): Result<String> = repository.createTournament(name)
 }
 
+class RenameTournamentUseCase(private val repository: TournamentRepository) {
+    operator fun invoke(tournamentId: String, name: String): Result<Unit> =
+        repository.renameTournament(tournamentId, name)
+}
+
+class DeleteTournamentUseCase(private val repository: TournamentRepository) {
+    operator fun invoke(tournamentId: String): Result<Unit> = repository.deleteTournament(tournamentId)
+}
+
 class AddTeamUseCase(private val repository: TournamentRepository) {
     operator fun invoke(tournamentId: String, name: String): Result<String> =
         repository.addTeam(tournamentId, name)
@@ -26,6 +35,10 @@ class CreateMatchUseCase(private val repository: TournamentRepository) {
 class SaveScoreUseCase(private val repository: TournamentRepository) {
     operator fun invoke(matchId: String, homeScore: Int, awayScore: Int): Result<Unit> =
         repository.saveScore(matchId, homeScore, awayScore)
+}
+
+class DeleteMatchUseCase(private val repository: TournamentRepository) {
+    operator fun invoke(matchId: String): Result<Unit> = repository.deleteMatch(matchId)
 }
 
 class GetStandingsUseCase(

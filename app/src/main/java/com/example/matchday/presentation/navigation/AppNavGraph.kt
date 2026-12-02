@@ -96,13 +96,17 @@ fun AppNavGraph(appViewModel: AppViewModel, modifier: Modifier = Modifier) {
             val id = entry.toRoute<TournamentRoute>().tournamentId
             val tournament = data.tournaments.find { it.id == id }
             if (tournament == null) MissingItemScreen(onBack) else {
+                val matches = data.matches.filter { it.tournamentId == id }
                 TournamentDashboardScreen(
                     tournament = tournament,
                     teamCount = data.teams.count { it.tournamentId == id },
-                    matchCount = data.matches.count { it.tournamentId == id },
+                    matchCount = matches.size,
+                    completedMatchCount = matches.count { it.homeScore != null && it.awayScore != null },
                     onTeams = { onEvent(NavigationEvent.OpenTeams(id)) },
                     onMatches = { onEvent(NavigationEvent.OpenMatches(id)) },
                     onStandings = { onEvent(NavigationEvent.OpenStandings(id)) },
+                    onRenameTournament = { name -> appViewModel.renameTournament(id, name) },
+                    onDeleteTournament = { appViewModel.deleteTournament(id) },
                     onBack = onBack
                 )
             }
@@ -166,6 +170,7 @@ fun AppNavGraph(appViewModel: AppViewModel, modifier: Modifier = Modifier) {
                 homeTeamName = home.name,
                 awayTeamName = away.name,
                 onSaveScore = { homeScore, awayScore -> appViewModel.saveScore(id, homeScore, awayScore) },
+                onDeleteMatch = { appViewModel.deleteMatch(id) },
                 onBack = onBack
             )
         }
