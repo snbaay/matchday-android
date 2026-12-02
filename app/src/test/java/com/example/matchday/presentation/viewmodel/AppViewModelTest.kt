@@ -53,4 +53,19 @@ class AppViewModelTest {
         assertTrue(viewModel.deleteMatch(match).isFailure)
         viewModel.createMatch(tournament, home, away).getOrThrow()
     }
+
+    @Test fun uiStateUpdatesAutomaticallyWhenRepositoryStateEmits() {
+        val repository = InMemoryTournamentRepository(InMemoryTournamentDataSource())
+        val viewModel = AppViewModel(
+            ObserveTournamentsUseCase(repository), CreateTournamentUseCase(repository),
+            AddTeamUseCase(repository), CreateMatchUseCase(repository),
+            SaveScoreUseCase(repository), GetStandingsUseCase(repository, CalculateStandingsUseCase()),
+            DeleteTournamentUseCase(repository), RenameTournamentUseCase(repository),
+            DeleteMatchUseCase(repository)
+        )
+
+        val tournamentId = repository.createTournament("Persisted Cup").getOrThrow()
+
+        assertEquals(listOf(tournamentId), viewModel.uiState.value.data.tournaments.map { it.id })
+    }
 }
