@@ -28,13 +28,14 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.matchday.domain.model.StandingsExportError
+import com.example.matchday.domain.model.StandingsExportFailure
 import com.example.matchday.domain.model.StandingsExportSnapshot
 import com.example.matchday.domain.repository.StandingsExportRepository
 import com.example.matchday.domain.usecase.ExportStandingsCsvUseCase
 import com.example.matchday.presentation.ui.theme.MatchdayTheme
 import com.example.matchday.presentation.viewmodel.StandingsExportUiState
 import com.example.matchday.presentation.viewmodel.StandingsExportViewModel
-import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -51,6 +52,7 @@ class StandingsDocumentPickerTest {
     private var pendingWrite: CompletableDeferred<Result<Unit>>? = null
     private var backClicks = 0
     private val successMessage = "CSV exported successfully"
+    private val writeErrorMessage = "Could not save the CSV file. Try again."
     private val export = StandingsExportViewModel(ExportStandingsCsvUseCase(object : StandingsExportRepository {
         override suspend fun write(destinationUri: String, snapshot: StandingsExportSnapshot): Result<Unit> {
             writtenUris += destinationUri
@@ -96,6 +98,8 @@ class StandingsDocumentPickerTest {
         }
         composeRule.onNode(isDialog()).assertDoesNotExist()
         composeRule.onNodeWithText(successMessage).assertDoesNotExist()
+        composeRule.onNodeWithText(writeErrorMessage).assertDoesNotExist()
+        composeRule.onNodeWithText("Operation failed").assertDoesNotExist()
         requestDocument()
         composeRule.runOnIdle { assertEquals(2, picker.launches.size) }
     }
@@ -107,10 +111,7 @@ class StandingsDocumentPickerTest {
         showStandings()
         requestDocument()
 
-        val progress = composeRule.onNode(
-            SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo.Indeterminate),
-            useUnmergedTree = true
-        )
+        val progress = exportProgress()
         progress.assertDoesNotExist()
         val uri = "content://documents/slow-standings.csv"
         returnDocument(uri)
@@ -148,22 +149,47 @@ class StandingsDocumentPickerTest {
     }
 
     @Test
-    fun writeFailureDoesNotShowTheSuccessSnackbar() {
+    fun writeFailureShowsOnlyTheErrorThenAllowsSuccessfulRetry() {
         val writeResult = CompletableDeferred<Result<Unit>>()
         pendingWrite = writeResult
         showStandings()
         requestDocument()
-        returnDocument("content://documents/failed-standings.csv")
+        val failedUri = "content://documents/failed-standings.csv"
+        returnDocument(failedUri)
+        exportProgress().assertIsDisplayed()
 
-        composeRule.runOnIdle { writeResult.complete(Result.failure(IOException("Write failed"))) }
+        composeRule.runOnIdle {
+            writeResult.complete(Result.failure(StandingsExportFailure(StandingsExportError.WRITE_FAILED)))
+            pendingWrite = null
+        }
 
+        composeRule.onNodeWithText(writeErrorMessage).assertIsDisplayed()
+        exportProgress().assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Export CSV file for tournament standings").assertIsEnabled()
         composeRule.onNodeWithText(successMessage).assertDoesNotExist()
+
+        requestDocument()
+        val retryUri = "content://documents/retry-standings.csv"
+        returnDocument(retryUri)
+        composeRule.runOnIdle {
+            assertEquals(2, picker.launches.size)
+            assertEquals(listOf(failedUri, retryUri), writtenUris)
+        }
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText(successMessage).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(successMessage).assertIsDisplayed()
+        composeRule.onNodeWithText(writeErrorMessage).assertDoesNotExist()
     }
+
+    private fun exportProgress() = composeRule.onNode(
+        SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo.Indeterminate),
+        useUnmergedTree = true
+    )
 
     private fun returnDocument(uri: String) {
         composeRule.runOnIdle {
-            val launch = picker.launches.single()
+            val launch = picker.launches.last()
             val result = Intent().setData(Uri.parse(uri))
             assertTrue(picker.dispatchResult(launch.requestCode, Activity.RESULT_OK, result))
         }

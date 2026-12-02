@@ -1,6 +1,8 @@
 package com.example.matchday.presentation.viewmodel
 
 import com.example.matchday.domain.model.StandingRow
+import com.example.matchday.domain.model.StandingsExportError
+import com.example.matchday.domain.model.StandingsExportFailure
 import com.example.matchday.domain.model.StandingsExportSnapshot
 import com.example.matchday.domain.repository.StandingsExportRepository
 import com.example.matchday.domain.usecase.ExportStandingsCsvUseCase
@@ -122,8 +124,10 @@ class StandingsExportViewModelTest {
     }
 
     @Test
-    fun failedWriteDoesNotEmitSuccess() = runTest {
-        val viewModel = viewModel { Result.failure(IOException("Write failed")) }
+    fun failedWriteEmitsItsReasonAndAllowsAnotherExport() = runTest {
+        val reason = StandingsExportError.WRITE_FAILED
+        var result: Result<Unit> = Result.failure(StandingsExportFailure(reason))
+        val viewModel = viewModel { result }
         val messages = mutableListOf<StandingsExportMessage>()
         backgroundScope.launch { viewModel.messages.toList(messages) }
         viewModel.requestExport()
@@ -132,7 +136,30 @@ class StandingsExportViewModelTest {
         runCurrent()
 
         assertEquals(StandingsExportUiState.Idle, viewModel.uiState.value)
-        assertTrue(messages.isEmpty())
+        val failure = StandingsExportMessage.WriteFailed(reason)
+        assertEquals(listOf(failure), messages)
+
+        result = Result.success(Unit)
+        viewModel.requestExport()
+        assertTrue(viewModel.confirmExport(emptyList()))
+        viewModel.onDocumentPickerResult("content://documents/retry.csv")
+        runCurrent()
+
+        assertEquals(listOf(failure, StandingsExportMessage.Saved), messages)
+        assertEquals(StandingsExportUiState.Idle, viewModel.uiState.value)
+    }
+
+    @Test
+    fun unexpectedWriteFailureEmitsGenericFailure() = runTest {
+        val viewModel = viewModel { Result.failure(IOException("Write failed")) }
+        val messages = mutableListOf<StandingsExportMessage>()
+        backgroundScope.launch { viewModel.messages.toList(messages) }
+        viewModel.requestExport()
+        assertTrue(viewModel.confirmExport(emptyList()))
+        viewModel.onDocumentPickerResult("content://documents/selected.csv")
+        runCurrent()
+
+        assertEquals(listOf(StandingsExportMessage.WriteFailed(reason = null)), messages)
     }
 
     private fun viewModel(writeResult: suspend () -> Result<Unit> = { Result.success(Unit) }): StandingsExportViewModel {

@@ -3,8 +3,11 @@ package com.example.matchday.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.matchday.domain.model.StandingRow
+import com.example.matchday.domain.model.StandingsExportError
+import com.example.matchday.domain.model.StandingsExportFailure
 import com.example.matchday.domain.model.StandingsExportSnapshot
 import com.example.matchday.domain.usecase.ExportStandingsCsvUseCase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +25,7 @@ sealed interface StandingsExportUiState {
 
 sealed interface StandingsExportMessage {
     data object Saved : StandingsExportMessage
+    data class WriteFailed(val reason: StandingsExportError?) : StandingsExportMessage
 }
 
 class StandingsExportViewModel(
@@ -65,9 +69,13 @@ class StandingsExportViewModel(
             } finally {
                 mutableUiState.value = StandingsExportUiState.Idle
             }
-            if (result.isSuccess) {
-                messageChannel.send(StandingsExportMessage.Saved)
+            val message = when (val failure = result.exceptionOrNull()) {
+                null -> StandingsExportMessage.Saved
+                is CancellationException -> throw failure
+                is StandingsExportFailure -> StandingsExportMessage.WriteFailed(failure.reason)
+                else -> StandingsExportMessage.WriteFailed(reason = null)
             }
+            messageChannel.send(message)
         }
     }
 }

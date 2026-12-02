@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.matchday.R
 import com.example.matchday.domain.model.StandingRow
+import com.example.matchday.domain.model.StandingsExportError
 import com.example.matchday.domain.model.standingsCsvFilename
 import com.example.matchday.presentation.viewmodel.StandingsExportMessage
 import com.example.matchday.presentation.viewmodel.StandingsExportUiState
@@ -28,10 +29,17 @@ fun StandingsExportScreen(
     val context = LocalContext.current
     LaunchedEffect(export, context) {
         export.messages.collect { message ->
-            val text = when (message) {
-                StandingsExportMessage.Saved -> context.getString(R.string.standings_export_success)
+            val messageRes = when (message) {
+                StandingsExportMessage.Saved -> R.string.standings_export_success
+                is StandingsExportMessage.WriteFailed -> when (message.reason) {
+                    StandingsExportError.INVALID_DESTINATION,
+                    StandingsExportError.DESTINATION_UNAVAILABLE -> R.string.standings_export_destination_unavailable
+                    StandingsExportError.ACCESS_DENIED -> R.string.standings_export_access_denied
+                    StandingsExportError.WRITE_FAILED -> R.string.standings_export_write_failed
+                    null -> R.string.operation_failed
+                }
             }
-            snackbarHostState.showSnackbar(text)
+            snackbarHostState.showSnackbar(context.getString(messageRes))
         }
     }
 
