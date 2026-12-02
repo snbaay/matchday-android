@@ -54,7 +54,9 @@ val dataModule = module {
             androidContext(),
             SavedClubsDatabase::class.java,
             SavedClubsDatabase.DATABASE_NAME
-        ).build()
+        )
+            .addMigrations(SavedClubsDatabase.MIGRATION_1_2)
+            .build()
     }
     single<SavedClubDao> { get<SavedClubsDatabase>().savedClubDao() }
     singleOf(::LocalSavedClubsRepository) bind SavedClubsRepository::class
