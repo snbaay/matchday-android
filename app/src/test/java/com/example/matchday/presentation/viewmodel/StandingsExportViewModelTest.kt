@@ -4,10 +4,13 @@ import com.example.matchday.domain.model.StandingRow
 import com.example.matchday.domain.model.StandingsExportSnapshot
 import com.example.matchday.domain.repository.StandingsExportRepository
 import com.example.matchday.domain.usecase.ExportStandingsCsvUseCase
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -47,6 +50,8 @@ class StandingsExportViewModelTest {
     fun exportsTheConfirmedSnapshotToTheSelectedUriOnce() = runTest {
         val writeResult = CompletableDeferred<Result<Unit>>()
         val viewModel = viewModel { writeResult.await() }
+        val messages = mutableListOf<StandingsExportMessage>()
+        val collector = backgroundScope.launch { viewModel.messages.toList(messages) }
         val leader = StandingRow("1", "A", 1, 1, 0, 0, 2, 0, 3)
         val runnerUp = StandingRow("2", "B", 1, 0, 0, 1, 0, 2, 0)
         val visibleRows = mutableListOf(leader, runnerUp)
@@ -68,11 +73,18 @@ class StandingsExportViewModelTest {
         viewModel.requestExport()
         assertFalse(viewModel.confirmExport(visibleRows))
         assertEquals(StandingsExportUiState.Exporting, viewModel.uiState.value)
+        assertTrue(messages.isEmpty())
         writeResult.complete(Result.success(Unit))
         runCurrent()
 
         assertEquals(listOf(uri to listOf(leader, runnerUp)), writes)
         assertEquals(StandingsExportUiState.Idle, viewModel.uiState.value)
+        assertEquals(listOf(StandingsExportMessage.Saved), messages)
+
+        collector.cancel()
+        backgroundScope.launch { viewModel.messages.toList(messages) }
+        runCurrent()
+        assertEquals(listOf(StandingsExportMessage.Saved), messages)
     }
 
     @Test
@@ -96,14 +108,31 @@ class StandingsExportViewModelTest {
     @Test
     fun cancelledWriteReleasesThePendingExport() = runTest {
         val viewModel = viewModel { throw CancellationException("Export cancelled") }
+        val messages = mutableListOf<StandingsExportMessage>()
+        backgroundScope.launch { viewModel.messages.toList(messages) }
         viewModel.requestExport()
         assertTrue(viewModel.confirmExport(emptyList()))
         viewModel.onDocumentPickerResult("content://documents/selected.csv")
         runCurrent()
 
         assertEquals(StandingsExportUiState.Idle, viewModel.uiState.value)
+        assertTrue(messages.isEmpty())
         viewModel.requestExport()
         assertEquals(StandingsExportUiState.Confirming, viewModel.uiState.value)
+    }
+
+    @Test
+    fun failedWriteDoesNotEmitSuccess() = runTest {
+        val viewModel = viewModel { Result.failure(IOException("Write failed")) }
+        val messages = mutableListOf<StandingsExportMessage>()
+        backgroundScope.launch { viewModel.messages.toList(messages) }
+        viewModel.requestExport()
+        assertTrue(viewModel.confirmExport(emptyList()))
+        viewModel.onDocumentPickerResult("content://documents/selected.csv")
+        runCurrent()
+
+        assertEquals(StandingsExportUiState.Idle, viewModel.uiState.value)
+        assertTrue(messages.isEmpty())
     }
 
     private fun viewModel(writeResult: suspend () -> Result<Unit> = { Result.success(Unit) }): StandingsExportViewModel {

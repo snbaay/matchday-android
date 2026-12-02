@@ -13,12 +13,14 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -32,6 +34,7 @@ import com.example.matchday.domain.usecase.ExportStandingsCsvUseCase
 import com.example.matchday.presentation.ui.theme.MatchdayTheme
 import com.example.matchday.presentation.viewmodel.StandingsExportUiState
 import com.example.matchday.presentation.viewmodel.StandingsExportViewModel
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -47,6 +50,7 @@ class StandingsDocumentPickerTest {
     private val writtenUris = mutableListOf<String>()
     private var pendingWrite: CompletableDeferred<Result<Unit>>? = null
     private var backClicks = 0
+    private val successMessage = "CSV exported successfully"
     private val export = StandingsExportViewModel(ExportStandingsCsvUseCase(object : StandingsExportRepository {
         override suspend fun write(destinationUri: String, snapshot: StandingsExportSnapshot): Result<Unit> {
             writtenUris += destinationUri
@@ -70,13 +74,10 @@ class StandingsDocumentPickerTest {
         }
         composeRule.onNodeWithText("Renamed Picker Cup").assertIsDisplayed()
 
-        val uri = Uri.parse("content://documents/chosen-standings.csv")
+        val uri = "content://documents/chosen-standings.csv"
+        returnDocument(uri)
         composeRule.runOnIdle {
-            val launch = picker.launches.single()
-            assertTrue(picker.dispatchResult(launch.requestCode, Activity.RESULT_OK, Intent().setData(uri)))
-        }
-        composeRule.runOnIdle {
-            assertEquals(listOf(uri.toString()), writtenUris)
+            assertEquals(listOf(uri), writtenUris)
             assertEquals(StandingsExportUiState.Idle, export.uiState.value)
             assertEquals(1, picker.launches.size)
         }
@@ -94,6 +95,7 @@ class StandingsDocumentPickerTest {
             assertTrue(writtenUris.isEmpty())
         }
         composeRule.onNode(isDialog()).assertDoesNotExist()
+        composeRule.onNodeWithText(successMessage).assertDoesNotExist()
         requestDocument()
         composeRule.runOnIdle { assertEquals(2, picker.launches.size) }
     }
@@ -111,12 +113,10 @@ class StandingsDocumentPickerTest {
         )
         progress.assertDoesNotExist()
         val uri = "content://documents/slow-standings.csv"
-        composeRule.runOnIdle {
-            val launch = picker.launches.single()
-            assertTrue(picker.dispatchResult(launch.requestCode, Activity.RESULT_OK, Intent().setData(Uri.parse(uri))))
-        }
+        returnDocument(uri)
 
         progress.assertIsDisplayed()
+        composeRule.onNodeWithText(successMessage).assertDoesNotExist()
         val exportButton = composeRule.onNodeWithContentDescription("Export CSV file for tournament standings")
             .assertIsNotEnabled()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Exporting CSV…"))
@@ -135,10 +135,37 @@ class StandingsDocumentPickerTest {
 
         progress.assertDoesNotExist()
         exportButton.assertIsEnabled()
+        composeRule.onNodeWithText(successMessage).assertIsDisplayed()
+        composeRule.onAllNodesWithText(successMessage).assertCountEquals(1)
+        composeRule.runOnIdle { tournamentName.value = "Recomposed Picker Cup" }
+        composeRule.onNodeWithText("Recomposed Picker Cup").assertIsDisplayed()
+        composeRule.onAllNodesWithText(successMessage).assertCountEquals(1)
         requestDocument()
         composeRule.runOnIdle {
             assertEquals(listOf(uri), writtenUris)
             assertEquals(2, picker.launches.size)
+        }
+    }
+
+    @Test
+    fun writeFailureDoesNotShowTheSuccessSnackbar() {
+        val writeResult = CompletableDeferred<Result<Unit>>()
+        pendingWrite = writeResult
+        showStandings()
+        requestDocument()
+        returnDocument("content://documents/failed-standings.csv")
+
+        composeRule.runOnIdle { writeResult.complete(Result.failure(IOException("Write failed"))) }
+
+        composeRule.onNodeWithContentDescription("Export CSV file for tournament standings").assertIsEnabled()
+        composeRule.onNodeWithText(successMessage).assertDoesNotExist()
+    }
+
+    private fun returnDocument(uri: String) {
+        composeRule.runOnIdle {
+            val launch = picker.launches.single()
+            val result = Intent().setData(Uri.parse(uri))
+            assertTrue(picker.dispatchResult(launch.requestCode, Activity.RESULT_OK, result))
         }
     }
 

@@ -2,14 +2,18 @@ package com.example.matchday.presentation.ui.standings
 
 import android.accessibilityservice.AccessibilityService
 import android.app.UiAutomation
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.os.ParcelFileDescriptor
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -129,6 +133,28 @@ class StandingsExportNavigationTest {
                 csv
             )
             composeRule.onNodeWithText(tournamentName).assertIsDisplayed()
+            val message = "CSV exported successfully"
+            composeRule.onNodeWithText(message).assertIsDisplayed()
+            composeRule.onAllNodesWithText(message).assertCountEquals(1)
+
+            val originalRequest = composeRule.activity.requestedOrientation
+            val originalOrientation = composeRule.activity.resources.configuration.orientation
+            val targetOrientation = if (originalOrientation == Configuration.ORIENTATION_PORTRAIT) {
+                ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            }
+            val scenario = composeRule.activityRule.scenario
+            try {
+                scenario.onActivity { it.requestedOrientation = targetOrientation }
+                composeRule.waitUntil(timeoutMillis = 10_000) {
+                    composeRule.activity.resources.configuration.orientation != originalOrientation
+                }
+                composeRule.onNodeWithText(tournamentName).assertIsDisplayed()
+                composeRule.onNodeWithText(message).assertDoesNotExist()
+            } finally {
+                scenario.onActivity { it.requestedOrientation = originalRequest }
+            }
         } finally {
             runShell(automation, "rm -f $filePath")
         }
