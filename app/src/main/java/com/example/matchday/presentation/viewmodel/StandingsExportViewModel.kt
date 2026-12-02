@@ -15,7 +15,7 @@ sealed interface StandingsExportUiState {
     data object Idle : StandingsExportUiState
     data object Confirming : StandingsExportUiState
     data class SelectingDocument(val snapshot: StandingsExportSnapshot) : StandingsExportUiState
-    data object Saving : StandingsExportUiState
+    data object Exporting : StandingsExportUiState
 }
 
 class StandingsExportViewModel(
@@ -26,8 +26,10 @@ class StandingsExportViewModel(
 
     fun requestExport() {
         mutableUiState.update { state ->
-            if (state is StandingsExportUiState.SelectingDocument || state == StandingsExportUiState.Saving) state
-            else StandingsExportUiState.Confirming
+            when (state) {
+                is StandingsExportUiState.SelectingDocument, StandingsExportUiState.Exporting -> state
+                else -> StandingsExportUiState.Confirming
+            }
         }
     }
 
@@ -46,7 +48,7 @@ class StandingsExportViewModel(
             mutableUiState.compareAndSet(selection, StandingsExportUiState.Idle)
             return
         }
-        if (!mutableUiState.compareAndSet(selection, StandingsExportUiState.Saving)) return
+        if (!mutableUiState.compareAndSet(selection, StandingsExportUiState.Exporting)) return
 
         viewModelScope.launch {
             try {

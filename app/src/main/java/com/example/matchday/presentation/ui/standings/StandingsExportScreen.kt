@@ -29,6 +29,7 @@ fun StandingsExportScreen(
         rows = rows,
         onBack = onBack,
         showExportConfirmation = exportState == StandingsExportUiState.Confirming,
+        isExporting = exportState == StandingsExportUiState.Exporting,
         onExportRequest = export::requestExport,
         onExportDismiss = export::dismissConfirmation,
         onExportConfirm = {

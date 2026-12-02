@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -34,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,7 +54,8 @@ fun StandingsScreen(
     showExportConfirmation: Boolean,
     onExportRequest: () -> Unit,
     onExportDismiss: () -> Unit,
-    onExportConfirm: () -> Unit
+    onExportConfirm: () -> Unit,
+    isExporting: Boolean = false
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -82,15 +85,27 @@ fun StandingsScreen(
                 },
                 actions = {
                     val exportDescription = stringResource(R.string.standings_export_csv_description)
+                    val exportingDescription = stringResource(R.string.standings_export_in_progress)
                     TextButton(
                         onClick = onExportRequest,
-                        modifier = Modifier.semantics { contentDescription = exportDescription }
+                        enabled = !isExporting,
+                        modifier = Modifier.semantics {
+                            contentDescription = exportDescription
+                            if (isExporting) stateDescription = exportingDescription
+                        }
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_download),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        if (isExporting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_download),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = stringResource(R.string.standings_export_csv),

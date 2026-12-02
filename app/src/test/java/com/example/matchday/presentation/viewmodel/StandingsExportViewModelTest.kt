@@ -5,6 +5,7 @@ import com.example.matchday.domain.model.StandingsExportSnapshot
 import com.example.matchday.domain.repository.StandingsExportRepository
 import com.example.matchday.domain.usecase.ExportStandingsCsvUseCase
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -44,7 +45,8 @@ class StandingsExportViewModelTest {
 
     @Test
     fun exportsTheConfirmedSnapshotToTheSelectedUriOnce() = runTest {
-        val viewModel = viewModel()
+        val writeResult = CompletableDeferred<Result<Unit>>()
+        val viewModel = viewModel { writeResult.await() }
         val leader = StandingRow("1", "A", 1, 1, 0, 0, 2, 0, 3)
         val runnerUp = StandingRow("2", "B", 1, 0, 0, 1, 0, 2, 0)
         val visibleRows = mutableListOf(leader, runnerUp)
@@ -59,9 +61,14 @@ class StandingsExportViewModelTest {
         assertTrue(writes.isEmpty())
 
         viewModel.onDocumentPickerResult(uri)
+        runCurrent()
+        assertEquals(listOf(uri to listOf(leader, runnerUp)), writes)
+
         viewModel.onDocumentPickerResult(uri)
         viewModel.requestExport()
-        assertEquals(StandingsExportUiState.Saving, viewModel.uiState.value)
+        assertFalse(viewModel.confirmExport(visibleRows))
+        assertEquals(StandingsExportUiState.Exporting, viewModel.uiState.value)
+        writeResult.complete(Result.success(Unit))
         runCurrent()
 
         assertEquals(listOf(uri to listOf(leader, runnerUp)), writes)
@@ -99,7 +106,7 @@ class StandingsExportViewModelTest {
         assertEquals(StandingsExportUiState.Confirming, viewModel.uiState.value)
     }
 
-    private fun viewModel(writeResult: () -> Result<Unit> = { Result.success(Unit) }): StandingsExportViewModel {
+    private fun viewModel(writeResult: suspend () -> Result<Unit> = { Result.success(Unit) }): StandingsExportViewModel {
         val repository = object : StandingsExportRepository {
             override suspend fun write(destinationUri: String, snapshot: StandingsExportSnapshot): Result<Unit> {
                 writes += destinationUri to snapshot.rows

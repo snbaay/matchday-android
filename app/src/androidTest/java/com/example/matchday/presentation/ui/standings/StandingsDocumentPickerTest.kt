@@ -9,12 +9,20 @@ import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -24,6 +32,7 @@ import com.example.matchday.domain.usecase.ExportStandingsCsvUseCase
 import com.example.matchday.presentation.ui.theme.MatchdayTheme
 import com.example.matchday.presentation.viewmodel.StandingsExportUiState
 import com.example.matchday.presentation.viewmodel.StandingsExportViewModel
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -36,10 +45,12 @@ class StandingsDocumentPickerTest {
     val composeRule = createComposeRule()
     private val picker = RecordingDocumentPicker()
     private val writtenUris = mutableListOf<String>()
+    private var pendingWrite: CompletableDeferred<Result<Unit>>? = null
+    private var backClicks = 0
     private val export = StandingsExportViewModel(ExportStandingsCsvUseCase(object : StandingsExportRepository {
         override suspend fun write(destinationUri: String, snapshot: StandingsExportSnapshot): Result<Unit> {
             writtenUris += destinationUri
-            return Result.success(Unit)
+            return pendingWrite?.await() ?: Result.success(Unit)
         }
     }))
     private val tournamentName = mutableStateOf("Picker Cup")
@@ -87,6 +98,50 @@ class StandingsDocumentPickerTest {
         composeRule.runOnIdle { assertEquals(2, picker.launches.size) }
     }
 
+    @Test
+    fun progressIsVisibleDuringAWriteAndBlocksRepeatExportUntilCompletion() {
+        val writeResult = CompletableDeferred<Result<Unit>>()
+        pendingWrite = writeResult
+        showStandings()
+        requestDocument()
+
+        val progress = composeRule.onNode(
+            SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo.Indeterminate),
+            useUnmergedTree = true
+        )
+        progress.assertDoesNotExist()
+        val uri = "content://documents/slow-standings.csv"
+        composeRule.runOnIdle {
+            val launch = picker.launches.single()
+            assertTrue(picker.dispatchResult(launch.requestCode, Activity.RESULT_OK, Intent().setData(Uri.parse(uri))))
+        }
+
+        progress.assertIsDisplayed()
+        val exportButton = composeRule.onNodeWithContentDescription("Export CSV file for tournament standings")
+            .assertIsNotEnabled()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Exporting CSV…"))
+        exportButton.performTouchInput {
+            click()
+            click()
+        }
+        composeRule.onNode(isDialog()).assertDoesNotExist()
+        composeRule.onNodeWithText("Back").performClick()
+        composeRule.runOnIdle {
+            assertEquals(1, backClicks)
+            assertEquals(listOf(uri), writtenUris)
+            assertEquals(1, picker.launches.size)
+            writeResult.complete(Result.success(Unit))
+        }
+
+        progress.assertDoesNotExist()
+        exportButton.assertIsEnabled()
+        requestDocument()
+        composeRule.runOnIdle {
+            assertEquals(listOf(uri), writtenUris)
+            assertEquals(2, picker.launches.size)
+        }
+    }
+
     private fun showStandings() {
         composeRule.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides picker) {
@@ -94,7 +149,7 @@ class StandingsDocumentPickerTest {
                     StandingsExportScreen(
                         tournamentName = tournamentName.value,
                         rows = emptyList(),
-                        onBack = {},
+                        onBack = { backClicks++ },
                         export = export
                     )
                 }
