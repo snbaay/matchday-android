@@ -28,6 +28,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.matchday.presentation.ui.theme.MatchdayTheme
 import com.example.matchday.presentation.viewmodel.StandingsExportUiState
 import com.example.matchday.presentation.viewmodel.StandingsExportViewModel
+import org.koin.core.context.GlobalContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -110,12 +111,12 @@ class StandingsScreenTest {
 
         composeRule.onNode(isDialog()).assertDoesNotExist()
         composeRule.runOnIdle {
-            assertEquals(StandingsExportUiState.SelectingDocument, viewModel.uiState.value)
+            assertTrue(viewModel.uiState.value is StandingsExportUiState.SelectingDocument)
         }
     }
 
     private fun openExportConfirmation(): StandingsExportViewModel {
-        val viewModel = StandingsExportViewModel()
+        val viewModel = GlobalContext.get().get<StandingsExportViewModel>()
         composeRule.setContent {
             MatchdayTheme {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -126,7 +127,7 @@ class StandingsScreenTest {
                     showExportConfirmation = state == StandingsExportUiState.Confirming,
                     onExportRequest = viewModel::requestExport,
                     onExportDismiss = viewModel::dismissConfirmation,
-                    onExportConfirm = { viewModel.confirmExport() }
+                    onExportConfirm = { viewModel.confirmExport(emptyList()) }
                 )
             }
         }

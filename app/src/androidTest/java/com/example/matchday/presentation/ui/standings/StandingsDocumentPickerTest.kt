@@ -18,6 +18,9 @@ import androidx.compose.ui.test.performClick
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.matchday.domain.model.StandingsExportSnapshot
+import com.example.matchday.domain.repository.StandingsExportRepository
+import com.example.matchday.domain.usecase.ExportStandingsCsvUseCase
 import com.example.matchday.presentation.ui.theme.MatchdayTheme
 import com.example.matchday.presentation.viewmodel.StandingsExportUiState
 import com.example.matchday.presentation.viewmodel.StandingsExportViewModel
@@ -32,7 +35,13 @@ class StandingsDocumentPickerTest {
     @get:Rule
     val composeRule = createComposeRule()
     private val picker = RecordingDocumentPicker()
-    private val export = StandingsExportViewModel()
+    private val writtenUris = mutableListOf<String>()
+    private val export = StandingsExportViewModel(ExportStandingsCsvUseCase(object : StandingsExportRepository {
+        override suspend fun write(destinationUri: String, snapshot: StandingsExportSnapshot): Result<Unit> {
+            writtenUris += destinationUri
+            return Result.success(Unit)
+        }
+    }))
     private val tournamentName = mutableStateOf("Picker Cup")
 
     @Test
@@ -44,8 +53,8 @@ class StandingsDocumentPickerTest {
             val intent = picker.launches.single().intent
             assertEquals(Intent.ACTION_CREATE_DOCUMENT, intent.action)
             assertEquals("text/csv", intent.type)
-            assertEquals("standings.csv", intent.getStringExtra(Intent.EXTRA_TITLE))
-            assertEquals(StandingsExportUiState.SelectingDocument, export.uiState.value)
+            assertEquals("Picker_Cup_standings.csv", intent.getStringExtra(Intent.EXTRA_TITLE))
+            assertTrue(export.uiState.value is StandingsExportUiState.SelectingDocument)
             tournamentName.value = "Renamed Picker Cup"
         }
         composeRule.onNodeWithText("Renamed Picker Cup").assertIsDisplayed()
@@ -56,7 +65,8 @@ class StandingsDocumentPickerTest {
             assertTrue(picker.dispatchResult(launch.requestCode, Activity.RESULT_OK, Intent().setData(uri)))
         }
         composeRule.runOnIdle {
-            assertEquals(StandingsExportUiState.DocumentSelected(uri.toString()), export.uiState.value)
+            assertEquals(listOf(uri.toString()), writtenUris)
+            assertEquals(StandingsExportUiState.Idle, export.uiState.value)
             assertEquals(1, picker.launches.size)
         }
     }
@@ -70,6 +80,7 @@ class StandingsDocumentPickerTest {
             val launch = picker.launches.single()
             assertTrue(picker.dispatchResult(launch.requestCode, Activity.RESULT_CANCELED, null))
             assertEquals(StandingsExportUiState.Idle, export.uiState.value)
+            assertTrue(writtenUris.isEmpty())
         }
         composeRule.onNode(isDialog()).assertDoesNotExist()
         requestDocument()

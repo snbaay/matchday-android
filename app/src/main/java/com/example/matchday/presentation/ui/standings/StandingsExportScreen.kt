@@ -6,10 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.matchday.domain.model.StandingRow
+import com.example.matchday.domain.model.standingsCsvFilename
 import com.example.matchday.presentation.viewmodel.StandingsExportUiState
 import com.example.matchday.presentation.viewmodel.StandingsExportViewModel
-
-private const val DEFAULT_CSV_FILENAME = "standings.csv"
 
 @Composable
 fun StandingsExportScreen(
@@ -33,8 +32,8 @@ fun StandingsExportScreen(
         onExportRequest = export::requestExport,
         onExportDismiss = export::dismissConfirmation,
         onExportConfirm = {
-            if (export.confirmExport()) {
-                createDocument.launch(DEFAULT_CSV_FILENAME)
+            if (export.confirmExport(rows)) {
+                createDocument.launch(standingsCsvFilename(tournamentName))
             }
         }
     )

@@ -1,84 +1,111 @@
 package com.example.matchday.presentation.viewmodel
 
+import com.example.matchday.domain.model.StandingRow
+import com.example.matchday.domain.model.StandingsExportSnapshot
+import com.example.matchday.domain.repository.StandingsExportRepository
+import com.example.matchday.domain.usecase.ExportStandingsCsvUseCase
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class StandingsExportViewModelTest {
+    private val writes = mutableListOf<Pair<String, List<StandingRow>>>()
+
+    @Before
+    fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
     @Test
     fun requestOpensConfirmationAndDismissReturnsToIdle() {
-        val viewModel = StandingsExportViewModel()
+        val viewModel = viewModel()
         assertEquals(StandingsExportUiState.Idle, viewModel.uiState.value)
 
         viewModel.requestExport()
         assertEquals(StandingsExportUiState.Confirming, viewModel.uiState.value)
-
         viewModel.dismissConfirmation()
+
         assertEquals(StandingsExportUiState.Idle, viewModel.uiState.value)
-        assertFalse(viewModel.confirmExport())
+        assertFalse(viewModel.confirmExport(emptyList()))
     }
 
     @Test
-    fun confirmationIsAcceptedOncePerRequest() {
-        val viewModel = StandingsExportViewModel()
-        assertFalse(viewModel.confirmExport())
-
-        viewModel.requestExport()
-        assertTrue(viewModel.confirmExport())
-        assertFalse(viewModel.confirmExport())
-        assertEquals(StandingsExportUiState.SelectingDocument, viewModel.uiState.value)
-
-        viewModel.requestExport()
-        assertFalse(viewModel.confirmExport())
-        assertEquals(StandingsExportUiState.SelectingDocument, viewModel.uiState.value)
-
-        viewModel.onDocumentPickerResult(null)
-        viewModel.requestExport()
-        assertTrue(viewModel.confirmExport())
-    }
-
-    @Test
-    fun confirmingOneTournamentDoesNotChangeTheOtherTournamentState() {
-        val firstTournament = StandingsExportViewModel()
-        val secondTournament = StandingsExportViewModel()
-
-        firstTournament.requestExport()
-        assertEquals(StandingsExportUiState.Idle, secondTournament.uiState.value)
-
-        secondTournament.requestExport()
-        assertTrue(firstTournament.confirmExport())
-        assertEquals(StandingsExportUiState.Confirming, secondTournament.uiState.value)
-
-        secondTournament.dismissConfirmation()
-        assertEquals(StandingsExportUiState.SelectingDocument, firstTournament.uiState.value)
-    }
-
-    @Test
-    fun storesSelectedUriOnlyWhileAwaitingThePickerResult() {
-        val viewModel = StandingsExportViewModel()
+    fun exportsTheConfirmedSnapshotToTheSelectedUriOnce() = runTest {
+        val viewModel = viewModel()
+        val leader = StandingRow("1", "A", 1, 1, 0, 0, 2, 0, 3)
+        val runnerUp = StandingRow("2", "B", 1, 0, 0, 1, 0, 2, 0)
+        val visibleRows = mutableListOf(leader, runnerUp)
         val uri = "content://documents/selected.csv"
 
         viewModel.onDocumentPickerResult(uri)
-        assertEquals(StandingsExportUiState.Idle, viewModel.uiState.value)
-
         viewModel.requestExport()
-        assertTrue(viewModel.confirmExport())
-        viewModel.onDocumentPickerResult(uri)
-        assertEquals(StandingsExportUiState.DocumentSelected(uri), viewModel.uiState.value)
+        assertTrue(viewModel.confirmExport(visibleRows))
+        assertFalse(viewModel.confirmExport(visibleRows))
+        visibleRows.clear()
+        runCurrent()
+        assertTrue(writes.isEmpty())
 
+        viewModel.onDocumentPickerResult(uri)
+        viewModel.onDocumentPickerResult(uri)
+        viewModel.requestExport()
+        assertEquals(StandingsExportUiState.Saving, viewModel.uiState.value)
+        runCurrent()
+
+        assertEquals(listOf(uri to listOf(leader, runnerUp)), writes)
+        assertEquals(StandingsExportUiState.Idle, viewModel.uiState.value)
+    }
+
+    @Test
+    fun cancellingPickerDiscardsOnlyTheCurrentTournamentSnapshot() = runTest {
+        val first = viewModel()
+        val second = viewModel()
+        first.requestExport()
+        assertEquals(StandingsExportUiState.Idle, second.uiState.value)
+        second.requestExport()
+        assertTrue(first.confirmExport(emptyList()))
+        assertTrue(second.confirmExport(emptyList()))
+
+        first.onDocumentPickerResult(null)
+        runCurrent()
+
+        assertEquals(StandingsExportUiState.Idle, first.uiState.value)
+        assertTrue(second.uiState.value is StandingsExportUiState.SelectingDocument)
+        assertTrue(writes.isEmpty())
+    }
+
+    @Test
+    fun cancelledWriteReleasesThePendingExport() = runTest {
+        val viewModel = viewModel { throw CancellationException("Export cancelled") }
+        viewModel.requestExport()
+        assertTrue(viewModel.confirmExport(emptyList()))
+        viewModel.onDocumentPickerResult("content://documents/selected.csv")
+        runCurrent()
+
+        assertEquals(StandingsExportUiState.Idle, viewModel.uiState.value)
         viewModel.requestExport()
         assertEquals(StandingsExportUiState.Confirming, viewModel.uiState.value)
     }
 
-    @Test
-    fun filePickerCancellationReturnsToIdle() {
-        val viewModel = StandingsExportViewModel()
-        viewModel.requestExport()
-        assertTrue(viewModel.confirmExport())
-
-        viewModel.onDocumentPickerResult(null)
-
-        assertEquals(StandingsExportUiState.Idle, viewModel.uiState.value)
+    private fun viewModel(writeResult: () -> Result<Unit> = { Result.success(Unit) }): StandingsExportViewModel {
+        val repository = object : StandingsExportRepository {
+            override suspend fun write(destinationUri: String, snapshot: StandingsExportSnapshot): Result<Unit> {
+                writes += destinationUri to snapshot.rows
+                return writeResult()
+            }
+        }
+        return StandingsExportViewModel(ExportStandingsCsvUseCase(repository))
     }
 }

@@ -1,25 +1,32 @@
 package com.example.matchday.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.matchday.domain.model.StandingRow
+import com.example.matchday.domain.model.StandingsExportSnapshot
+import com.example.matchday.domain.usecase.ExportStandingsCsvUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 sealed interface StandingsExportUiState {
     data object Idle : StandingsExportUiState
     data object Confirming : StandingsExportUiState
-    data object SelectingDocument : StandingsExportUiState
-    data class DocumentSelected(val uri: String) : StandingsExportUiState
+    data class SelectingDocument(val snapshot: StandingsExportSnapshot) : StandingsExportUiState
+    data object Saving : StandingsExportUiState
 }
 
-class StandingsExportViewModel : ViewModel() {
+class StandingsExportViewModel(
+    private val exportStandingsCsv: ExportStandingsCsvUseCase
+) : ViewModel() {
     private val mutableUiState = MutableStateFlow<StandingsExportUiState>(StandingsExportUiState.Idle)
     val uiState: StateFlow<StandingsExportUiState> = mutableUiState.asStateFlow()
 
     fun requestExport() {
         mutableUiState.update { state ->
-            if (state == StandingsExportUiState.SelectingDocument) state
+            if (state is StandingsExportUiState.SelectingDocument || state == StandingsExportUiState.Saving) state
             else StandingsExportUiState.Confirming
         }
     }
@@ -28,14 +35,25 @@ class StandingsExportViewModel : ViewModel() {
         mutableUiState.compareAndSet(StandingsExportUiState.Confirming, StandingsExportUiState.Idle)
     }
 
-    fun confirmExport(): Boolean = mutableUiState.compareAndSet(
+    fun confirmExport(rows: List<StandingRow>): Boolean = mutableUiState.compareAndSet(
         StandingsExportUiState.Confirming,
-        StandingsExportUiState.SelectingDocument
+        StandingsExportUiState.SelectingDocument(StandingsExportSnapshot(rows))
     )
 
     fun onDocumentPickerResult(uri: String?) {
-        val nextState = if (uri == null) StandingsExportUiState.Idle
-        else StandingsExportUiState.DocumentSelected(uri)
-        mutableUiState.compareAndSet(StandingsExportUiState.SelectingDocument, nextState)
+        val selection = mutableUiState.value as? StandingsExportUiState.SelectingDocument ?: return
+        if (uri == null) {
+            mutableUiState.compareAndSet(selection, StandingsExportUiState.Idle)
+            return
+        }
+        if (!mutableUiState.compareAndSet(selection, StandingsExportUiState.Saving)) return
+
+        viewModelScope.launch {
+            try {
+                exportStandingsCsv(uri, selection.snapshot)
+            } finally {
+                mutableUiState.value = StandingsExportUiState.Idle
+            }
+        }
     }
 }
