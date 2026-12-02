@@ -26,7 +26,6 @@ class DocumentStandingsExportRepository(
                 val stream = contentResolver.openOutputStream(uri, "wt")
                     ?: return@withContext failure(StandingsExportError.DESTINATION_UNAVAILABLE)
                 stream.bufferedWriter(Charsets.UTF_8).use { writer ->
-                    // The BOM lets Excel detect UTF-8 when opening the file directly.
                     writer.append('\uFEFF')
                     writeStandingsCsv(snapshot, writer)
                 }
