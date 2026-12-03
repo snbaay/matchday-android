@@ -76,7 +76,7 @@
     <string name="score_invalid">Enter whole scores from 0 to 99</string>
     <string name="save_score">Save score</string>
     <string name="standing_line">%1$d. %2$s  P %3$d  W %4$d  D %5$d  L %6$d  GD %7$d  Pts %8$d</string>
-    <string name="item_unavailable">Item unavailable. Data is stored only in memory.</string>
+    <string name="item_unavailable">This item is unavailable.</string>
     <string name="add_team_title">Add Team</string>
     <string name="save">Save</string>
     <string name="enter_team_name">Enter team name</string>
